@@ -154,7 +154,7 @@ ul.help b{color:var(--ink)}
       <ul class="help">
         <li><b>Plant.</b> Pick a seed, then click an open slot. Rings fill from the inside out. Start with Sol, the only seed that makes Lumen; the sun itself gives a trickle of 0.5 per second. On a phone, tap a slot once to preview and again to plant. Planted the wrong seed? Undo it within 10 seconds for a full refund, or uproot any Seed later for half back.</li>
         <li><b>Wait.</b> Panes grow on their own: Sapling at 5 min, Grove at 1 h, Radiant at 8 h. Color deepens as they grow.</li>
-        <li><b>Feed.</b> To pass each stage a pane needs 5 Tints of its color, then 3 Blends that contain it, then 1 Radiance. A pulsing dot means it is waiting.</li>
+        <li><b>Feed.</b> To pass each stage a pane needs 5 Tints of its color, then 3 Blends that contain it, then 1 Radiance. Feeding presses any missing pigment from Lumen for you. A pulsing dot means it is waiting.</li>
         <li><b>Tend.</b> Click a selected pane again to nudge its growth.</li>
         <li><b>Arrange.</b> Same-color neighbours add +10%, triads +15%, complements +25%. A full ring with a repeating pattern multiplies everything in it.</li>
         <li><b>Network.</b> Fill every ring of your first system to open a wormhole to a second one. Switch between them above the tableau. A gate links them: it carries Tints both ways and gives both systems +5% output.</li>
@@ -182,7 +182,8 @@ const CFG = {
   satBand: [[4, 19], [20, 49], [50, 79], [80, 100]],
   stageTime: [5 * 60, 60 * 60, 8 * 60 * 60], // seconds to grow out of Seed, Sapling, Grove
   feed: [{ kind: 'tint', n: 5 }, { kind: 'blend', n: 3 }, { kind: 'radiance', n: 1 }],
-  pressAmounts: [1, 5, 25],               // the +N buttons on Tints and Blends
+  pressAmounts: [1, 5, 25],
+  pressOnFeed: true,                     // feeding presses any missing Tints, Blends, Prism or Radiance from Lumen               // the +N buttons on Tints and Blends
   tintCost: 10, blendCost: 5, prismCost: 5, radianceBlends: 3,
   links: { analogous: .10, triad: .15, complement: .25 },
   ringSym: n => Math.min(2, 1 + .1 * n),
@@ -441,7 +442,56 @@ function canFeed(p) {
   if (n.kind === 'blend') return Y.blends[p.f] + Y.blends[(p.f + 5) % 6] >= n.n;
   return Y.radiance >= n.n;
 }
+// Pressing on demand: make whatever a pane needs from what you hold, down to Lumen.
+const GOODS = ['lumen', 'tints', 'blends', 'prism', 'radiance'];
+const snap = () => JSON.stringify(GOODS.map(k => Y[k]));
+const unsnap = j => JSON.parse(j).forEach((v, i) => { Y[GOODS[i]] = v; });
+function needTints(f, n) { while (Y.tints[f] < n) { if (Y.lumen < CFG.tintCost) return false; press.tint(f); } return true; }
+function makeBlend(b) { const c = (b + 1) % 6; if (!needTints(b, CFG.blendCost) || !needTints(c, CFG.blendCost)) return false; press.blend(b); return true; }
+function needBlends(f, n) { // blends that contain family f: f (f+next) and f-1 (prev+f)
+  while (Y.blends[f] + Y.blends[(f + 5) % 6] < n) {
+    const a = f, b = (f + 5) % 6, other = x => (x === a ? (a + 1) % 6 : b); // the non-f partner of each blend
+    const pick = Y.tints[other(a)] >= Y.tints[other(b)] ? a : b;
+    if (!makeBlend(pick)) return false;
+  }
+  return true;
+}
+function needAnyBlends(n) {
+  while (Y.blends.reduce((a, c) => a + c, 0) < n) {
+    const b = [0, 1, 2, 3, 4, 5].sort((x, y) => (Y.tints[y] + Y.tints[(y + 1) % 6]) - (Y.tints[x] + Y.tints[(x + 1) % 6]))[0];
+    if (!makeBlend(b)) return false;
+  }
+  return true;
+}
+function needPrism(n) {
+  while (Y.prism < n) {
+    const [a, b] = [[0, 3], [1, 4], [2, 5]].sort((x, y) => Math.min(Y.tints[y[0]], Y.tints[y[1]]) - Math.min(Y.tints[x[0]], Y.tints[x[1]]))[0];
+    if (!needTints(a, CFG.prismCost) || !needTints(b, CFG.prismCost)) return false;
+    Y.tints[a] -= CFG.prismCost; Y.tints[b] -= CFG.prismCost; Y.prism++;
+  }
+  return true;
+}
+function needRadiance(n) {
+  while (Y.radiance < n) {
+    if (!needPrism(1) || !needAnyBlends(CFG.radianceBlends)) return false;
+    press.radiance();
+  }
+  return true;
+}
+function stockUp(p) { // make sure the pane's next food is in stock; false if Lumen runs out
+  const n = needOf(p); if (!n) return false;
+  return n.kind === 'tint' ? needTints(p.f, n.n) : n.kind === 'blend' ? needBlends(p.f, n.n) : needRadiance(n.n);
+}
+// Lumen the next feeding would spend on pressing, or -1 if you can't afford it. Leaves your stock as it was.
+function feedCost(p) {
+  if (!needOf(p) || p.fed) return -1;
+  if (canFeed(p)) return 0;
+  if (!CFG.pressOnFeed) return -1;
+  const j = snap(), l0 = Y.lumen, ok = stockUp(p) && canFeed(p), spent = l0 - Y.lumen;
+  unsnap(j); return ok ? spent : -1;
+}
 function feed(p) {
+  if (!canFeed(p) && CFG.pressOnFeed) { const j = snap(); if (!stockUp(p) || !canFeed(p)) { unsnap(j); return false; } }
   if (!canFeed(p)) return false;
   const n = needOf(p);
   if (n.kind === 'tint') Y.tints[p.f] -= n.n;
@@ -616,7 +666,7 @@ function panels() {
   });
   { const u = $('undo'), ok = canUndo(); u.hidden = !ok;
     if (ok) u.textContent = `Undo ${FAM[Y.slots[lastPlant.s].f].name} seed (${Math.ceil(CFG.undoSeconds - (Date.now() - lastPlant.at) / 1000)}s)`; }
-  $('feedAll').disabled = !Y.slots.some(p => p && waiting(p) && canFeed(p));
+  $('feedAll').disabled = !Y.slots.some(p => p && waiting(p) && feedCost(p) >= 0);
   inspector();
   if (tab === 'bloom') bloomPanel(false);
 }
@@ -635,7 +685,7 @@ function inspector() {
     return;
   }
   const d = DV.D[sel], g = GEO[sel], F = FAM[p.f], need = needOf(p), wait = waiting(p);
-  const sig = [sel, p.st, p.fed, wait, canFeed(p), p.f].join('|');
+  const fc = feedCost(p), sig = [sel, p.st, p.fed, wait, fc < 0 ? -1 : Math.ceil(fc / 10), p.f].join('|');
   if (sig !== lastInsp) {
     lastInsp = sig;
     const needTxt = !need ? 'Fully grown.' : need.kind === 'tint' ? `5 ${F.pig} Tints` : need.kind === 'blend' ? `3 Blends with ${F.pig} (${BLENDS[(p.f + 5) % 6]} or ${BLENDS[p.f]})` : '1 Radiance';
@@ -645,8 +695,8 @@ function inspector() {
     <dt>Hue · saturation · lightness</dt><dd>${F.hue}° · <span id="iS"></span> · ${d.L}</dd>
     <dt>${p.st < 3 ? 'Next stage' : 'Glow'}</dt><dd id="iT"></dd></dl>
     <div class="bar2"><i id="iBar"></i></div>
-    ${need ? `<div class="small">${p.fed ? `Fed. It becomes a ${STAGES[p.st + 1]} when the timer ends.` : `To become a ${STAGES[p.st + 1]} it needs <b>${needTxt}</b>.${wait ? ' It is ready and waiting.' : ' You can feed it early.'}`}</div>` : ''}
-    <div class="row" style="margin:10px 0">${need && !p.fed ? `<button class="btn main" id="iFeed" ${canFeed(p) ? '' : 'disabled'}>Feed it</button>` : ''}<button class="btn" id="iTend">Tend</button>${p.st === 0 ? `<button class="btn" id="iUproot">Uproot (+${fmt(uprootValue(p))} Lumen)</button>` : ''}<button class="btn" id="iBack">Plant more seeds</button></div>
+    ${need ? `<div class="small">${p.fed ? `Fed. It becomes a ${STAGES[p.st + 1]} when the timer ends.` : `To become a ${STAGES[p.st + 1]} it needs <b>${needTxt}</b>.${wait ? ' It is ready and waiting.' : ' You can feed it early.'}${fc < 0 ? ' Not enough Lumen to press it yet.' : ''}`}</div>` : ''}
+    <div class="row" style="margin:10px 0">${need && !p.fed ? `<button class="btn main" id="iFeed" ${fc >= 0 ? '' : 'disabled'}>${fc > 0 ? `Feed it (presses ${fmt(fc)} Lumen of pigment)` : 'Feed it'}</button>` : ''}<button class="btn" id="iTend">Tend</button>${p.st === 0 ? `<button class="btn" id="iUproot">Uproot (+${fmt(uprootValue(p))} Lumen)</button>` : ''}<button class="btn" id="iBack">Plant more seeds</button></div>
     <div class="formula" id="iF"></div>`;
   }
   const dur = CFG.stageTime[Math.min(p.st, 2)];
@@ -731,7 +781,7 @@ document.addEventListener('click', e => {
   else if (b.dataset.speed) { speed = +b.dataset.speed; settingsPanel(); say(speed > 1 ? `Time runs ×${speed}.` : 'Time runs at normal speed.'); }
   else if (b.dataset.heir) { const H = CFG.heirlooms.find(h => h.key === b.dataset.heir), c = H.cost[S.heir[H.key]]; if (c != null && S.afterglow >= c) { S.afterglow -= c; S.heir[H.key]++; say(`${H.name} learned.`); } }
   else switch (b.id) {
-    case 'feedAll': { let n = 0; Y.slots.forEach(p => { if (p && waiting(p) && feed(p)) n++; }); say(n ? `Fed ${n} pane${n > 1 ? 's' : ''}.` : 'Nothing could be fed. Press more pigment.'); break; }
+    case 'feedAll': { let n = 0; const l0 = Y.lumen; Y.slots.forEach(p => { if (p && waiting(p) && feed(p)) n++; }); const used = l0 - Y.lumen; say(n ? `Fed ${n} pane${n > 1 ? 's' : ''}${used > 0 ? `, pressing ${fmt(used)} Lumen of pigment` : ''}.` : 'Nothing could be fed: not enough Lumen to press the pigment.'); break; }
     case 'iFeed': if (feed(Y.slots[sel])) say('Fed.'); break;
     case 'iTend': tend(Y.slots[sel]); break;
     case 'iUproot': { const q = Y.slots[sel]; if (!q || q.st !== 0) break; const v = canUndo() && lastPlant.s === sel ? lastPlant.c : uprootValue(q); Y.lumen += v; Y.slots[sel] = null; if (lastPlant && lastPlant.s === sel) lastPlant = null; say(`${FAM[q.f].name} seed uprooted. ${fmt(v)} Lumen returned.`); sel = null; break; }
