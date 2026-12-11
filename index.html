@@ -118,7 +118,7 @@ ul.help b{color:var(--ink)}
     <section class="panel">
       <details open><summary>How to play</summary>
       <ul class="help">
-        <li><b>Plant.</b> Pick a seed, then click an open slot. Rings fill from the inside out. Start with Sol, the only seed that makes Lumen; the sun itself gives a trickle of 0.5 per second. Planted the wrong seed? Undo it within 10 seconds for a full refund.</li>
+        <li><b>Plant.</b> Pick a seed, then click an open slot. Rings fill from the inside out. Start with Sol, the only seed that makes Lumen; the sun itself gives a trickle of 0.5 per second. On a phone, tap a slot once to preview and again to plant. Planted the wrong seed? Undo it within 10 seconds for a full refund, or uproot any Seed later for half back.</li>
         <li><b>Wait.</b> Panes grow on their own: Sapling at 5 min, Grove at 1 h, Radiant at 8 h. Color deepens as they grow.</li>
         <li><b>Feed.</b> To pass each stage a pane needs 5 Tints of its color, then 3 Blends that contain it, then 1 Radiance. A pulsing dot means it is waiting.</li>
         <li><b>Tend.</b> Click a selected pane again to nudge its growth.</li>
@@ -157,7 +157,9 @@ const CFG = {
   paneCost: n => 10 * 1.15 ** n,         // n = panes already in the tableau
   startLumen: 10,
   sunLumen: .5,                          // Lumen per second from the central sun, so a system can never stall
-  undoSeconds: 10,                       // real seconds to take back the last seed, with a full refund
+  undoSeconds: 10,
+  uprootRefund: .5,                      // share of a Seed's cost returned when it is uprooted later
+  touchConfirm: true,                    // on touch screens the first tap previews, the second plants                       // real seconds to take back the last seed, with a full refund
   solBase: 1,                            // Lumen per second for a Sol pane before multipliers
   tierMult: [1, 3, 9, 27],               // Muted, Monochromatic, Bichromatic, Vibrant
   satBand: [[4, 19], [20, 49], [50, 79], [80, 100]],
@@ -227,7 +229,7 @@ const mid = g => (g.a0 + g.a1) / 2, rMid = g => (g.rIn + g.rOut) / 2;
 /* ============================== STATE ============================== */
 const fresh = () => ({ v: 1, t: Date.now(), lumen: CFG.startLumen, life: 0, tints: [0, 0, 0, 0, 0, 0], blends: [0, 0, 0, 0, 0, 0], prism: 0, radiance: 0,
   slots: GEO.map(() => null), afterglow: 0, heir: { roots: 0, quick: 0, cellar: 0 }, gallery: [], blooms: 0, seed: 1, pressAcc: 0 });
-let lastPlant = null;
+let lastPlant = null, hoverSlot = -1, tapSlot = -1, pointerKind = 'mouse';
 let S = fresh(), speed = 1, sel = null, lastSig = '', lastInsp = '', tab = 'bloom', popSlot = -1, confirmReset = false;
 function load() {
   try { const raw = localStorage.getItem(CFG.saveKey); if (raw) return Object.assign(fresh(), JSON.parse(raw)); } catch (e) {}
@@ -329,12 +331,13 @@ function plant(s) {
   if (!ringOpen(g.ring)) return say(`Fill ring ${g.ring} first. Rings open from the inside out.`);
   const c = CFG.paneCost(planted());
   if (S.lumen < c) return say(`A seed costs ${fmt(c)} Lumen. You have ${fmt(S.lumen)}.`);
-  S.lumen -= c; S.slots[s] = { f: S.seed, st: 0, g: 0, fed: false }; popSlot = s;
+  S.lumen -= c; S.slots[s] = { f: S.seed, st: 0, g: 0, fed: false, paid: c }; popSlot = s;
   lastPlant = { s, c, at: Date.now() };
   if (ringFull(g.ring) && g.ring < CFG.rings.length - 1) say(`Ring ${g.ring + 1} complete. Ring ${g.ring + 2} is open.`);
   else say(`${FAM[S.seed].name} seed planted.`);
 }
 const canUndo = () => lastPlant && Date.now() - lastPlant.at < CFG.undoSeconds * 1000 && S.slots[lastPlant.s] && S.slots[lastPlant.s].st === 0 && !S.slots[lastPlant.s].fed;
+const uprootValue = p => Math.floor((p.paid ?? CFG.paneCost(Math.max(0, planted() - 1))) * CFG.uprootRefund);
 function needOf(p) { return p.st < 3 ? CFG.feed[p.st] : null; }
 function canFeed(p) {
   const n = needOf(p); if (!n || p.fed) return false;
@@ -459,6 +462,7 @@ function render(force) {
     lastSig = sig;
     $('tab').innerHTML = mandala(cells, { id: 'm', live: true, open, sym, sel, pop: popSlot });
     popSlot = -1;
+    ghost();
   }
   // progress to Bloom: average saturation across all slots
   const prog = cells.reduce((a, c) => a + (c ? c[2] : 0), 0) / (GEO.length * 100);
@@ -520,7 +524,7 @@ function inspector() {
     <dt>${p.st < 3 ? 'Next stage' : 'Glow'}</dt><dd id="iT"></dd></dl>
     <div class="bar2"><i id="iBar"></i></div>
     ${need ? `<div class="small">${p.fed ? `Fed. It becomes a ${STAGES[p.st + 1]} when the timer ends.` : `To become a ${STAGES[p.st + 1]} it needs <b>${needTxt}</b>.${wait ? ' It is ready and waiting.' : ' You can feed it early.'}`}</div>` : ''}
-    <div class="row" style="margin:10px 0">${need && !p.fed ? `<button class="btn main" id="iFeed" ${canFeed(p) ? '' : 'disabled'}>Feed it</button>` : ''}<button class="btn" id="iTend">Tend</button><button class="btn" id="iBack">Plant more seeds</button></div>
+    <div class="row" style="margin:10px 0">${need && !p.fed ? `<button class="btn main" id="iFeed" ${canFeed(p) ? '' : 'disabled'}>Feed it</button>` : ''}<button class="btn" id="iTend">Tend</button>${p.st === 0 ? `<button class="btn" id="iUproot">Uproot (+${fmt(uprootValue(p))} Lumen)</button>` : ''}<button class="btn" id="iBack">Plant more seeds</button></div>
     <div class="formula" id="iF"></div>`;
   }
   const dur = CFG.stageTime[Math.min(p.st, 2)];
@@ -568,18 +572,37 @@ function showTab(t) {
 }
 function overlay(html) { $('overlay').innerHTML = html ? `<div class="overlay">${html}</div>` : ''; }
 
+// Hover preview: a ghost of the selected seed on the open slot under the pointer.
+function ghost() {
+  const old = document.getElementById('ghost'); if (old) old.remove();
+  const s = hoverSlot >= 0 ? hoverSlot : tapSlot; if (s < 0 || S.slots[s] || !ringOpen(GEO[s].ring)) return;
+  const g = GEO[s], F = FAM[S.seed], am = mid(g), rm = rMid(g), ok = S.lumen >= CFG.paneCost(planted());
+  const el = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+  el.id = 'ghost'; el.setAttribute('pointer-events', 'none');
+  el.innerHTML = `<path d="${sector(g, 7)}" fill="${hsl(F.show, 45, CFG.ringLight[g.ring] * .62)}" stroke="${hsl(F.show, 70, 65)}" stroke-width="2" stroke-dasharray="${ok ? 'none' : '4 4'}" opacity="${ok ? .75 : .45}"/>` + glyph(S.seed, rm * Math.cos(am), rm * Math.sin(am), 'rgb(255 255 255 / .8)', g.ring === 2 ? .85 : 1);
+  $('tab').appendChild(el);
+}
+$('tab').addEventListener('pointerdown', e => { pointerKind = e.pointerType || 'mouse'; });
+$('tab').addEventListener('pointerover', e => { const el = e.target.closest('[data-s]'); const s = el ? +el.dataset.s : -1; if (s !== hoverSlot) { hoverSlot = s; ghost(); } });
+$('tab').addEventListener('pointerleave', () => { hoverSlot = -1; ghost(); });
+
 /* ============================== EVENTS ============================== */
 $('tab').addEventListener('click', e => {
   const el = e.target.closest('[data-s]'); if (!el) return;
   const s = +el.dataset.s, p = S.slots[s];
-  if (!p) plant(s);
-  else if (sel === s) tend(p);
-  else sel = s;
+  if (!p) {
+    if (CFG.touchConfirm && pointerKind !== 'mouse' && tapSlot !== s && ringOpen(GEO[s].ring)) {
+      tapSlot = s; ghost(); say(`Tap the slot again to plant ${FAM[S.seed].name}.`); return;
+    }
+    tapSlot = -1; plant(s);
+  }
+  else if (sel === s) { tapSlot = -1; tend(p); }
+  else { tapSlot = -1; sel = s; }
   DV = derive(); render();
 });
 document.addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
-  if (b.dataset.seed != null) { S.seed = +b.dataset.seed; sel = null; lastInsp = ''; }
+  if (b.dataset.seed != null) { S.seed = +b.dataset.seed; sel = null; lastInsp = ''; ghost(); }
   else if (b.dataset.press) { const k = b.dataset.press, i = +b.dataset.i; if (k === 'tint5') for (let n = 0; n < 5; n++) press.tint(i); else press[k](i); }
   else if (b.dataset.tab) return showTab(b.dataset.tab);
   else if (b.dataset.speed) { speed = +b.dataset.speed; settingsPanel(); say(speed > 1 ? `Time runs ×${speed}.` : 'Time runs at normal speed.'); }
@@ -588,6 +611,7 @@ document.addEventListener('click', e => {
     case 'feedAll': { let n = 0; S.slots.forEach(p => { if (p && waiting(p) && feed(p)) n++; }); say(n ? `Fed ${n} pane${n > 1 ? 's' : ''}.` : 'Nothing could be fed. Press more pigment.'); break; }
     case 'iFeed': if (feed(S.slots[sel])) say('Fed.'); break;
     case 'iTend': tend(S.slots[sel]); break;
+    case 'iUproot': { const q = S.slots[sel]; if (!q || q.st !== 0) break; const v = canUndo() && lastPlant.s === sel ? lastPlant.c : uprootValue(q); S.lumen += v; S.slots[sel] = null; if (lastPlant && lastPlant.s === sel) lastPlant = null; say(`${FAM[q.f].name} seed uprooted. ${fmt(v)} Lumen returned.`); sel = null; break; }
     case 'iBack': sel = null; break;
     case 'undo': if (canUndo()) { const { s: u, c } = lastPlant, f = S.slots[u].f; S.slots[u] = null; S.lumen += c; if (sel === u) sel = null; lastPlant = null; say(`${FAM[f].name} seed taken back. ${fmt(c)} Lumen returned.`); } break;
     case 'sunsetBtn': overlay(`<div class="card bloom"><h2>Let this sun set?</h2><p>This system goes back to empty slots and pays <b>${Math.floor(afterglowNow())} Afterglow</b>. Its Lumen and goods reset. Afterglow, Heirlooms and the gallery stay.</p><div class="row" style="margin-top:12px"><button class="btn main" id="sunsetYes">Let it set</button><button class="btn" id="ovClose">Not yet</button></div></div>`); break;

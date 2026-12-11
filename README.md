@@ -29,6 +29,7 @@ Choices the design doc leaves open, made for this prototype:
 
 - The central sun gives 0.5 Lumen per second, so planting the wrong seed first can't stall a system.
 - The last seed planted can be undone for a full refund within 10 seconds, while it is still a Seed and unfed.
+- Planting guards: hovering an open slot previews the selected seed; on touch screens the first tap previews and the second plants (`touchConfirm`); any Seed-stage pane can be uprooted for half its cost (`uprootRefund`).
 - Tide panes have no gates yet, so they press Tints for themselves and their neighbours, stopping at 25 of each color.
 - Ember and Verdance give +10% per growth stage of the giving pane.
 - Bloom = all 36 panes Radiant. The Afterglow divisor is 1e5, not the doc's 1e6.
