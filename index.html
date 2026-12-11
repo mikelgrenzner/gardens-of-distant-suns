@@ -30,7 +30,7 @@ h1{font:800 clamp(18px,2.2vw,24px)/1.05 var(--display);margin:0;color:var(--teal
 .prog .row{display:flex;justify-content:space-between;font-size:13px;color:var(--soft);font-weight:600}
 .track{height:10px;border-radius:999px;background:rgb(255 255 255 / .08);overflow:hidden}
 .track i{display:block;height:100%;width:0;border-radius:999px;background:linear-gradient(90deg,#8a9a98,var(--teal),var(--gold),var(--rose));transition:width .4s}
-.app{display:grid;grid-template-columns:270px minmax(0,1fr) 330px;gap:14px;padding:8px max(16px,2vw) 20px;align-items:start}
+.app{display:grid;grid-template-columns:330px minmax(0,1fr) 300px;gap:14px;padding:8px max(16px,2vw) 20px;align-items:start}
 .panel{background:var(--panel);border:2px solid var(--line);border-radius:14px;padding:14px 16px}
 .panel h2{font:700 14px/1.2 var(--display);margin:0 0 10px;color:var(--gold)}
 .panel h3{font-size:13px;margin:14px 0 6px;color:var(--soft);font-weight:700}
@@ -92,8 +92,8 @@ ul.help b{color:var(--ink)}
 .card h2{font:800 20px/1.15 var(--display);color:var(--gold);margin:0 0 10px}
 .card p{margin:6px 0}
 .bloom{border-color:var(--rose)}
-@media (max-width:1100px){.app{grid-template-columns:minmax(0,1fr) 330px}.left{grid-column:1/-1;order:3}}
-@media (max-width:760px){.app{grid-template-columns:minmax(0,1fr)}.left{order:3}.right{order:2}#tab{max-height:none}}
+@media (max-width:1100px){.app{grid-template-columns:minmax(0,1fr) 330px}.board{grid-column:1;grid-row:1}.left{grid-column:2;grid-row:1}.right{grid-column:1/-1}}
+@media (max-width:760px){.app{grid-template-columns:minmax(0,1fr)}.board,.left,.right{grid-column:1;grid-row:auto}.board{order:-1}#tab{max-height:none}}
 @media (prefers-reduced-motion:reduce){#tab .ready,#tab .pop,#tab .rays{animation:none}}
 </style>
 </head>
@@ -106,6 +106,29 @@ ul.help b{color:var(--ink)}
 
 <main class="app">
   <aside class="left stack">
+    <section class="panel" id="insp"></section>
+    <section class="panel">
+      <h2>Light and pigment</h2>
+      <h3 style="margin-top:0">Tints · 10 Lumen each</h3>
+      <div class="goods" id="tints"></div>
+      <h3>Blends · 5 + 5 neighbouring Tints</h3>
+      <div class="goods" id="blends"></div>
+      <h3>Prism and Radiance</h3>
+      <div class="goods" id="rare"></div>
+      <div class="row" style="margin-top:12px"><button class="btn main" id="feedAll">Feed every waiting pane</button></div>
+    </section>
+  </aside>
+
+  <section class="board">
+    <div class="hud" aria-live="off"><div class="lumen"><b id="lum">0</b><span>Lumen</span></div>
+      <div class="small"><span id="lumRate">0</span> per second · storage <span id="lumCap">0</span></div>
+      <div class="capbar" title="Storage used"><i id="capBar"></i></div></div>
+    <svg id="tab" viewBox="-320 -320 640 640" role="group" aria-label="The tableau: rings of panes around a sun"></svg>
+    <div class="msg" id="msg" aria-live="polite"></div>
+    <button class="btn" id="undo" hidden>Undo planting</button>
+  </section>
+
+  <aside class="right stack">
     <section class="panel">
       <div class="tabs" role="tablist">
         <button class="btn on" data-tab="bloom">Bloom and Heirlooms</button>
@@ -124,29 +147,6 @@ ul.help b{color:var(--ink)}
         <li><b>Arrange.</b> Same-color neighbours add +10%, triads +15%, complements +25%. A full ring with a repeating pattern multiplies everything in it.</li>
         <li><b>Bloom.</b> When every pane is Radiant, let the sun set for Afterglow and Heirlooms. Only this system resets.</li>
       </ul></details>
-    </section>
-  </aside>
-
-  <section class="board">
-    <div class="hud" aria-live="off"><div class="lumen"><b id="lum">0</b><span>Lumen</span></div>
-      <div class="small"><span id="lumRate">0</span> per second · storage <span id="lumCap">0</span></div>
-      <div class="capbar" title="Storage used"><i id="capBar"></i></div></div>
-    <svg id="tab" viewBox="-320 -320 640 640" role="group" aria-label="The tableau: rings of panes around a sun"></svg>
-    <div class="msg" id="msg" aria-live="polite"></div>
-    <button class="btn" id="undo" hidden>Undo planting</button>
-  </section>
-
-  <aside class="right stack">
-    <section class="panel" id="insp"></section>
-    <section class="panel">
-      <h2>Light and pigment</h2>
-      <h3 style="margin-top:0">Tints · 10 Lumen each</h3>
-      <div class="goods" id="tints"></div>
-      <h3>Blends · 5 + 5 neighbouring Tints</h3>
-      <div class="goods" id="blends"></div>
-      <h3>Prism and Radiance</h3>
-      <div class="goods" id="rare"></div>
-      <div class="row" style="margin-top:12px"><button class="btn main" id="feedAll">Feed every waiting pane</button></div>
     </section>
   </aside>
 </main>
