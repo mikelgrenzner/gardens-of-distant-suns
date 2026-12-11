@@ -118,7 +118,7 @@ ul.help b{color:var(--ink)}
     <section class="panel">
       <details open><summary>How to play</summary>
       <ul class="help">
-        <li><b>Plant.</b> Pick a seed, then click an open slot. Rings fill from the inside out. Start with Sol, the only seed that makes Lumen.</li>
+        <li><b>Plant.</b> Pick a seed, then click an open slot. Rings fill from the inside out. Start with Sol, the only seed that makes Lumen; the sun itself gives a trickle of 0.5 per second. Planted the wrong seed? Undo it within 10 seconds for a full refund.</li>
         <li><b>Wait.</b> Panes grow on their own: Sapling at 5 min, Grove at 1 h, Radiant at 8 h. Color deepens as they grow.</li>
         <li><b>Feed.</b> To pass each stage a pane needs 5 Tints of its color, then 3 Blends that contain it, then 1 Radiance. A pulsing dot means it is waiting.</li>
         <li><b>Tend.</b> Click a selected pane again to nudge its growth.</li>
@@ -131,6 +131,7 @@ ul.help b{color:var(--ink)}
   <section class="board">
     <svg id="tab" viewBox="-320 -320 640 640" role="group" aria-label="The tableau: rings of panes around a sun"></svg>
     <div class="msg" id="msg" aria-live="polite"></div>
+    <button class="btn" id="undo" hidden>Undo planting</button>
   </section>
 
   <aside class="right stack">
@@ -155,6 +156,8 @@ const CFG = {
   ringLight: [70, 60, 50],               // lightness per ring, inner to outer
   paneCost: n => 10 * 1.15 ** n,         // n = panes already in the tableau
   startLumen: 10,
+  sunLumen: .5,                          // Lumen per second from the central sun, so a system can never stall
+  undoSeconds: 10,                       // real seconds to take back the last seed, with a full refund
   solBase: 1,                            // Lumen per second for a Sol pane before multipliers
   tierMult: [1, 3, 9, 27],               // Muted, Monochromatic, Bichromatic, Vibrant
   satBand: [[4, 19], [20, 49], [50, 79], [80, 100]],
@@ -224,6 +227,7 @@ const mid = g => (g.a0 + g.a1) / 2, rMid = g => (g.rIn + g.rOut) / 2;
 /* ============================== STATE ============================== */
 const fresh = () => ({ v: 1, t: Date.now(), lumen: CFG.startLumen, life: 0, tints: [0, 0, 0, 0, 0, 0], blends: [0, 0, 0, 0, 0, 0], prism: 0, radiance: 0,
   slots: GEO.map(() => null), afterglow: 0, heir: { roots: 0, quick: 0, cellar: 0 }, gallery: [], blooms: 0, seed: 1, pressAcc: 0 });
+let lastPlant = null;
 let S = fresh(), speed = 1, sel = null, lastSig = '', lastInsp = '', tab = 'bloom', popSlot = -1, confirmReset = false;
 function load() {
   try { const raw = localStorage.getItem(CFG.saveKey); if (raw) return Object.assign(fresh(), JSON.parse(raw)); } catch (e) {}
@@ -256,7 +260,7 @@ const waiting = p => p.st < 3 && p.g >= CFG.stageTime[p.st];
 function derive() {
   const ringR = CFG.rings.map((_, r) => { const n = symmetry(r); return { n, R: n ? CFG.ringSym(n) : 1 }; });
   const A = 1 + CFG.afterglowEach * S.afterglow;
-  let rate = 0, cap = CFG.capBase, abyss = 0, auraRad = 0;
+  let rate = CFG.sunLumen * (1 + CFG.afterglowEach * S.afterglow), cap = CFG.capBase, abyss = 0, auraRad = 0;
   const D = S.slots.map((p, s) => {
     if (!p) return null;
     const g = GEO[s], L = CFG.ringLight[g.ring], T = CFG.tierMult[p.st];
@@ -326,9 +330,11 @@ function plant(s) {
   const c = CFG.paneCost(planted());
   if (S.lumen < c) return say(`A seed costs ${fmt(c)} Lumen. You have ${fmt(S.lumen)}.`);
   S.lumen -= c; S.slots[s] = { f: S.seed, st: 0, g: 0, fed: false }; popSlot = s;
+  lastPlant = { s, c, at: Date.now() };
   if (ringFull(g.ring) && g.ring < CFG.rings.length - 1) say(`Ring ${g.ring + 1} complete. Ring ${g.ring + 2} is open.`);
   else say(`${FAM[S.seed].name} seed planted.`);
 }
+const canUndo = () => lastPlant && Date.now() - lastPlant.at < CFG.undoSeconds * 1000 && S.slots[lastPlant.s] && S.slots[lastPlant.s].st === 0 && !S.slots[lastPlant.s].fed;
 function needOf(p) { return p.st < 3 ? CFG.feed[p.st] : null; }
 function canFeed(p) {
   const n = needOf(p); if (!n || p.fed) return false;
@@ -483,6 +489,8 @@ function panels() {
       : k === 'prism' ? ![[0, 3], [1, 4], [2, 5]].some(([a, c]) => S.tints[a] >= CFG.prismCost && S.tints[c] >= CFG.prismCost)
       : S.blends.reduce((a, c) => a + c, 0) < CFG.radianceBlends || S.prism < 1;
   });
+  { const u = $('undo'), ok = canUndo(); u.hidden = !ok;
+    if (ok) u.textContent = `Undo ${FAM[S.slots[lastPlant.s].f].name} seed (${Math.ceil(CFG.undoSeconds - (Date.now() - lastPlant.at) / 1000)}s)`; }
   $('feedAll').disabled = !S.slots.some(p => p && waiting(p) && canFeed(p));
   inspector();
   if (tab === 'bloom') bloomPanel(false);
@@ -581,6 +589,7 @@ document.addEventListener('click', e => {
     case 'iFeed': if (feed(S.slots[sel])) say('Fed.'); break;
     case 'iTend': tend(S.slots[sel]); break;
     case 'iBack': sel = null; break;
+    case 'undo': if (canUndo()) { const { s: u, c } = lastPlant, f = S.slots[u].f; S.slots[u] = null; S.lumen += c; if (sel === u) sel = null; lastPlant = null; say(`${FAM[f].name} seed taken back. ${fmt(c)} Lumen returned.`); } break;
     case 'sunsetBtn': overlay(`<div class="card bloom"><h2>Let this sun set?</h2><p>This system goes back to empty slots and pays <b>${Math.floor(afterglowNow())} Afterglow</b>. Its Lumen and goods reset. Afterglow, Heirlooms and the gallery stay.</p><div class="row" style="margin-top:12px"><button class="btn main" id="sunsetYes">Let it set</button><button class="btn" id="ovClose">Not yet</button></div></div>`); break;
     case 'sunsetYes': sunset(); break;
     case 'ovClose': overlay(''); break;
