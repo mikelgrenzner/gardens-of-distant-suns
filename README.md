@@ -30,6 +30,8 @@ Choices the design doc leaves open, made for this prototype:
 - The central sun gives 0.5 Lumen per second, so planting the wrong seed first can't stall a system.
 - The last seed planted can be undone for a full refund within 10 seconds, while it is still a Seed and unfed.
 - Feeding presses on demand (`pressOnFeed`): Feed it and Feed every waiting pane make any missing Tints, Blends, Prism or Radiance from Lumen first. The button shows how much Lumen that pressing costs.
+- Every pigment row has a Max button (presses as many as you can afford; Max on Tints spends all your Lumen).
+- Standing orders, per system: keep each Tint, each Blend, Prism and Radiance at a target. They press from Lumen above the next seed's cost, bigger goods first, up to `orderSteps` presses a tick, and run offline too.
 - Planting guards: hovering an open slot previews the selected seed; on touch screens the first tap previews and the second plants (`touchConfirm`); any Seed-stage pane can be uprooted for half its cost (`uprootRefund`).
 - Tide panes press Tints for themselves and their neighbours, stopping at 25 of each color. Their summed strength in a system is its "Tide at A" for gate throughput.
 - Two systems: Chroma Meridian (Garden World, home hue Sol) and Lantern Sea (Ocean World, home hue Tide). Planting all 36 slots of the first opens a wormhole to the second; the doc says "completing the third ring", read here as fully planted.
