@@ -1,57 +1,38 @@
 # Gardens of Distant Suns
 
-A colorful solarpunk idle game. Your garden is a field of large tiles on a dark, starry ground. Big tiles are suns. The small tiles between them are gates and knots, which blend the colors of the suns they join and light up as those suns wake.
+A colorful solarpunk idle game. You restore a faded star system by growing it into a stained-glass mandala: plant seeds in rings of panes around a sun, let them grow, and watch the system move from grey to full color.
 
-The look follows [Undertone](https://mikelgrenzner.github.io/undertone/): big rounded tiles with clear gaps, and the same color palettes.
+The look follows [Undertone](https://mikelgrenzner.github.io/undertone/): a dark ground, chunky rounded tiles with clear gaps.
 
-## Play it locally
+## Play it
 
-The game is plain HTML and JavaScript with no build step. Browsers won't load its modules from a double-clicked file, so serve the folder:
+`index.html` is the whole game: one self-contained page with no build step and no dependencies. Open it in a browser, or serve the folder:
 
 ```sh
 python3 -m http.server 8000
 ```
 
-Then open <http://localhost:8000>.
+## How it plays
 
-## How it plays today
+- Pick a seed and click open slots to plant. Rings (6, 12 and 18 slots) fill from the inside out.
+- Panes grow on their own: Sapling at 5 minutes, Grove at 1 hour, Radiant at 8 hours. To pass each stage a pane is fed 5 Tints, then 3 Blends, then 1 Radiance.
+- Color comes from what you build: seed type sets hue, growth stage sets saturation, ring sets lightness. Those three numbers drive output.
+- Six seeds, one per hue family: Ember speeds neighbours, Sol makes Lumen, Verdance boosts neighbours, Tide presses Tints, Abyss stores, Aura raises Afterglow.
+- When every pane is Radiant the system blooms. Letting its sun set resets only that system, pays Afterglow, and hangs the bloom in a gallery. Afterglow buys Heirlooms.
+- Saves to localStorage, with export and import codes. Settings has a test speed (x1 to x600), Skip 1 hour, and Gift 1,000 Lumen.
 
-- Your central sun starts awake and gathers energy, life and information.
-- Spend that light to wake a sun next to your garden. Each one costs more than the last.
-- When every sun a gate or knot touches is awake, it opens and adds income of its own.
-- Close the tab and come back: the Afterglow panel shows what was gathered while you were away.
-- Pattern, Palette and Style can be switched freely. "Preview colors" lights every tile so you can compare them.
+## Tuning
 
-## Patterns
+Every number is in the `CFG` block at the top of the script in `index.html`.
 
-| Pattern | Shapes | Notes |
-|---|---|---|
-| Trellis | Hexagons, squares, triangles | A square is a gate between two suns; a triangle is a knot where three meet |
-| Courtyard | Octagons, squares | Suns touch directly; each square is a knot where four meet |
-| Plot | Squares | Every tile is a sun |
-| Deep field | Penrose rhombs | Advanced. The pattern never repeats |
+Choices the design doc leaves open, made for this prototype:
 
-## Run the tests
+- Tide panes have no gates yet, so they press Tints for themselves and their neighbours, stopping at 25 of each color.
+- Ember and Verdance give +10% per growth stage of the giving pane.
+- Bloom = all 36 panes Radiant. The Afterglow divisor is 1e5, not the doc's 1e6.
+- Heirlooms: Rooted ring, Quick roots, Deep cellar.
+- Not built yet: gates, the galaxy map, other system types, the home-hue bonus, story, sound.
 
-```sh
-npm test
-```
+## Earlier version
 
-Needs Node 20 or later. Nothing to install.
-
-## Layout
-
-| Path | What it holds |
-|---|---|
-| `index.html` | The page and its styling |
-| `src/config.js` | Every tuning number |
-| `src/tilings.js` | The tile patterns |
-| `src/palettes.js` | Palettes, styles and color picking |
-| `src/garden.js` | Who touches whom, and how each tile is painted |
-| `src/color.js` | HSV math and tier rules |
-| `src/state.js` | New games and saving |
-| `src/sim.js` | Yield, cost and time |
-| `src/actions.js` | Player actions |
-| `src/render.js` | Drawing the garden and the sky |
-| `src/main.js` | Wiring and the game loop |
-| `tests/` | Unit tests |
+The November version (tile patterns with suns, gates and knots) is kept in `archive/tile-patterns/`. Serve the repo root and open `/archive/tile-patterns/` to play it. `npm test` runs its tests.

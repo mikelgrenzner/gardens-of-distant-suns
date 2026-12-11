@@ -2,7 +2,7 @@
   "name": "gardens-of-distant-suns",
   "private": true,
   "type": "module",
-  "description": "A solarpunk idle game of zellige gardens and wormhole-linked suns",
+  "description": "A solarpunk idle game: grow a star system into a stained-glass mandala",
   "scripts": {
     "test": "node --test",
     "serve": "python3 -m http.server 8000"
