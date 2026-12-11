@@ -30,11 +30,16 @@ Choices the design doc leaves open, made for this prototype:
 - The central sun gives 0.5 Lumen per second, so planting the wrong seed first can't stall a system.
 - The last seed planted can be undone for a full refund within 10 seconds, while it is still a Seed and unfed.
 - Planting guards: hovering an open slot previews the selected seed; on touch screens the first tap previews and the second plants (`touchConfirm`); any Seed-stage pane can be uprooted for half its cost (`uprootRefund`).
-- Tide panes have no gates yet, so they press Tints for themselves and their neighbours, stopping at 25 of each color.
+- Tide panes press Tints for themselves and their neighbours, stopping at 25 of each color. Their summed strength in a system is its "Tide at A" for gate throughput.
+- Two systems: Chroma Meridian (Garden World, home hue Sol) and Lantern Sea (Ocean World, home hue Tide). Planting all 36 slots of the first opens a wormhole to the second; the doc says "completing the third ring", read here as fully planted.
+- The wormhole only lets you visit. A gate built across it is the link: cost 1 Prism + 10 x the slower system's Lumen/s, paid by the system you're in. It gives both systems N = 1 + 0.05 per gate, and moves one Tint at a time from the system with more of a color to the one with less, at 0.1 x min(Tide strength) Tints/s.
+- Home hue: panes of the home family work 50% harder (output, Tide presses, Ember/Verdance boosts, Abyss storage).
+- Ocean World twist: its outer ring turns one slot every game hour, carrying panes with it.
+- Each system has its own Lumen, pigments and panes; Afterglow, Heirlooms and the gallery are shared. Saves from the one-system version load as system 1.
 - Ember and Verdance give +10% per growth stage of the giving pane.
 - Bloom = all 36 panes Radiant. The Afterglow divisor is 1e5, not the doc's 1e6.
 - Heirlooms: Rooted ring, Quick roots, Deep cellar.
-- Not built yet: gates, the galaxy map, other system types, the home-hue bonus, story, sound.
+- Not built yet: more than two systems, constellations (loops of 3+), the galaxy map, the other system types, Ocean World bloom reward, story, sound.
 
 ## Earlier version
 

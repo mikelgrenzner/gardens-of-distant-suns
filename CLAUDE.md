@@ -1,6 +1,6 @@
 # Gardens of Distant Suns
 
-A web-based solarpunk idle game. One star system is a tableau: rings of panes (6, 12, 18 slots) around a sun. The player plants seeds, panes grow from Seed to Radiant, and the system goes from grey to stained-glass color.
+A web-based solarpunk idle game. Each star system is a tableau: rings of panes (6, 12, 18 slots) around a sun, and systems link through wormholes and gates. State keeps a `systems` array; `Y` is the system on screen and `tickAll` steps every system, then the gates. The player plants seeds, panes grow from Seed to Radiant, and the system goes from grey to stained-glass color.
 
 ## Where the design lives
 
