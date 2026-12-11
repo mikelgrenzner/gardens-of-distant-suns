@@ -107,14 +107,12 @@ ul.help b{color:var(--ink)}
 <main class="app">
   <aside class="left stack">
     <section class="panel">
-      <h2>Light and pigment</h2>
-      <h3 style="margin-top:0">Tints · 10 Lumen each</h3>
-      <div class="goods" id="tints"></div>
-      <h3>Blends · 5 + 5 neighbouring Tints</h3>
-      <div class="goods" id="blends"></div>
-      <h3>Prism and Radiance</h3>
-      <div class="goods" id="rare"></div>
-      <div class="row" style="margin-top:12px"><button class="btn main" id="feedAll">Feed every waiting pane</button></div>
+      <div class="tabs" role="tablist">
+        <button class="btn on" data-tab="bloom">Bloom and Heirlooms</button>
+        <button class="btn" data-tab="gallery">Gallery</button>
+        <button class="btn" data-tab="settings">Settings</button>
+      </div>
+      <div id="tabBody"></div>
     </section>
     <section class="panel">
       <details open><summary>How to play</summary>
@@ -141,12 +139,14 @@ ul.help b{color:var(--ink)}
   <aside class="right stack">
     <section class="panel" id="insp"></section>
     <section class="panel">
-      <div class="tabs" role="tablist">
-        <button class="btn on" data-tab="bloom">Bloom and Heirlooms</button>
-        <button class="btn" data-tab="gallery">Gallery</button>
-        <button class="btn" data-tab="settings">Settings</button>
-      </div>
-      <div id="tabBody"></div>
+      <h2>Light and pigment</h2>
+      <h3 style="margin-top:0">Tints · 10 Lumen each</h3>
+      <div class="goods" id="tints"></div>
+      <h3>Blends · 5 + 5 neighbouring Tints</h3>
+      <div class="goods" id="blends"></div>
+      <h3>Prism and Radiance</h3>
+      <div class="goods" id="rare"></div>
+      <div class="row" style="margin-top:12px"><button class="btn main" id="feedAll">Feed every waiting pane</button></div>
     </section>
   </aside>
 </main>
