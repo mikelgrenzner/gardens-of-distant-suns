@@ -130,7 +130,7 @@ ul.help b{color:var(--ink)}
       <h3>Prism and Radiance</h3>
       <div class="goods" id="rare"></div>
       <div class="row" style="margin-top:12px"><button class="btn main" id="feedAll">Feed every waiting pane</button></div>
-      <h3>Standing orders</h3>
+      <h3>Standing orders <span id="ordersFor" class="small"></span></h3>
       <p class="small" style="margin:0 0 6px">Keep this many in stock, pressed for you from spare Lumen (anything above the next seed's cost). 0 turns an order off.</p>
       <div class="orders">
         <label>Each Tint <input type="number" min="0" max="999" step="1" inputmode="numeric" data-order="tints"></label>
@@ -392,7 +392,8 @@ function step(dt) {
 // One tick for the whole network: every system grows, then gates carry pigment.
 let CUR = Y, found = false;
 function tickAll(dt) {
-  CUR = Y; let ups = 0;
+  CUR = S.systems[S.cur]; let ups = 0;
+  try {
   for (let i = 0; i < S.systems.length; i++) {
     Y = S.systems[i]; ups += step(dt); DVS[i] = DV;
     if (i === 0 && S.systems.length === 1 && ringFull(2)) discover();
@@ -409,7 +410,8 @@ function tickAll(dt) {
       from.tints[best]--; to.tints[best]++; gt.acc -= 1;
     }
   }
-  Y = CUR; DV = DVS[Y.id];
+  } catch (err) { console.error('tick failed', err); }
+  finally { Y = CUR = S.systems[S.cur]; lumenFloor = 0; budget = Infinity; DV = DVS[Y.id] || derive(); } // the screen always shows the system you picked
   return ups;
 }
 function discover() {
@@ -696,6 +698,7 @@ function panels() {
   { const u = $('undo'), ok = canUndo(); u.hidden = !ok;
     if (ok) u.textContent = `Undo ${FAM[Y.slots[lastPlant.s].f].name} seed (${Math.ceil(CFG.undoSeconds - (Date.now() - lastPlant.at) / 1000)}s)`; }
   $('feedAll').disabled = !Y.slots.some(p => p && waiting(p) && feedCost(p) >= 0);
+  $('ordersFor').textContent = `for ${Y.name} only`;
   document.querySelectorAll('[data-order]').forEach(inp => { if (document.activeElement !== inp) inp.value = Y.orders[inp.dataset.order] || 0; });
   inspector();
   if (tab === 'bloom') bloomPanel(false);
