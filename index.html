@@ -35,7 +35,10 @@ h1{font:800 clamp(18px,2.2vw,24px)/1.05 var(--display);margin:0;color:var(--teal
 .panel h2{font:700 14px/1.2 var(--display);margin:0 0 10px;color:var(--gold)}
 .panel h3{font-size:13px;margin:14px 0 6px;color:var(--soft);font-weight:700}
 .stack{display:grid;gap:14px}
-.lumen{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+.lumen{display:flex;align-items:baseline;justify-content:center;gap:8px;flex-wrap:wrap}
+.hud{display:grid;justify-items:center;gap:4px;background:var(--panel);border:2px solid var(--line);border-radius:999px;padding:8px 28px 10px;min-width:min(340px,100%)}
+.hud .lumen b{font-size:clamp(26px,3.2vw,36px)}
+.capbar{width:100%;height:6px;border-radius:9px;background:rgb(255 255 255 / .08);overflow:hidden}.capbar i{display:block;height:100%;width:0;background:var(--gold);transition:width .3s}
 .lumen b{font:800 26px/1.1 var(--display);color:var(--gold);font-variant-numeric:tabular-nums}
 .small{font-size:13px;color:var(--soft)}
 .goods{display:grid;gap:4px}
@@ -50,7 +53,7 @@ h1{font:800 clamp(18px,2.2vw,24px)/1.05 var(--display);margin:0;color:var(--teal
 .btn.on,.btn.on:hover:not(:disabled){background:var(--teal);border-color:var(--teal);color:#05241f}
 .btn.xs{padding:2px 9px;min-height:28px}
 .board{position:relative;display:grid;gap:8px;justify-items:center}
-#tab{width:100%;max-width:760px;height:auto;max-height:calc(100vh - 130px);min-height:300px;display:block;touch-action:manipulation}
+#tab{width:100%;max-width:760px;height:auto;max-height:calc(100vh - 210px);min-height:300px;display:block;touch-action:manipulation}
 #tab [data-s]{cursor:pointer}
 #tab .pane{transition:filter .2s}
 #tab [data-s]:hover .pane,#tab [data-s]:hover .slot{filter:brightness(1.35)}
@@ -105,9 +108,7 @@ ul.help b{color:var(--ink)}
   <aside class="left stack">
     <section class="panel">
       <h2>Light and pigment</h2>
-      <div class="lumen"><b id="lum">0</b><span>Lumen</span></div>
-      <div class="small"><span id="lumRate">0</span> per second · storage <span id="lumCap">0</span></div>
-      <h3>Tints · 10 Lumen each</h3>
+      <h3 style="margin-top:0">Tints · 10 Lumen each</h3>
       <div class="goods" id="tints"></div>
       <h3>Blends · 5 + 5 neighbouring Tints</h3>
       <div class="goods" id="blends"></div>
@@ -129,6 +130,9 @@ ul.help b{color:var(--ink)}
   </aside>
 
   <section class="board">
+    <div class="hud" aria-live="off"><div class="lumen"><b id="lum">0</b><span>Lumen</span></div>
+      <div class="small"><span id="lumRate">0</span> per second · storage <span id="lumCap">0</span></div>
+      <div class="capbar" title="Storage used"><i id="capBar"></i></div></div>
     <svg id="tab" viewBox="-320 -320 640 640" role="group" aria-label="The tableau: rings of panes around a sun"></svg>
     <div class="msg" id="msg" aria-live="polite"></div>
     <button class="btn" id="undo" hidden>Undo planting</button>
@@ -483,6 +487,7 @@ function panels() {
   $('lum').textContent = fmt(S.lumen);
   $('lumRate').textContent = fmt(DV.rate);
   $('lumCap').textContent = fmt(DV.cap);
+  $('capBar').style.width = Math.min(100, S.lumen / DV.cap * 100).toFixed(1) + '%';
   FAM.forEach((_, f) => { $('t' + f).textContent = S.tints[f]; });
   BLENDS.forEach((_, i) => { $('b' + i).textContent = S.blends[i]; });
   $('pr').textContent = S.prism; $('ra').textContent = S.radiance;
