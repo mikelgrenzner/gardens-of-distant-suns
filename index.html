@@ -302,7 +302,7 @@ const heirZero = () => Object.fromEntries(CFG.heirlooms.map(h => [h.key, 0]));
 const SYS_KEYS = ['lumen', 'life', 'tints', 'blends', 'prism', 'radiance', 'slots'];
 const freshSys = (id, kind, name) => ({ id, kind, name, lumen: CFG.startLumen, life: 0, tints: [0, 0, 0, 0, 0, 0], blends: [0, 0, 0, 0, 0, 0], prism: 0, radiance: 0, slots: GEO.map(() => null), turn: 0, orders: { tints: 0, blends: 0, prism: 0, radiance: 0 } });
 const fresh = () => ({ v: 2, t: Date.now(), systems: [freshSys(0, 'garden', 'Chroma Meridian')], cur: 0, gates: [], wormholes: [],
-  afterglow: 0, heir: heirZero(), gallery: [], blooms: 0, seed: 1 });
+  afterglow: 0, heir: heirZero(), gallery: [], blooms: 0, seed: 1, ordersResetSeen: false });
 // Saves from before systems existed held one system's fields at the top level: fold them into system 0.
 function migrate(o) {
   if (!o || typeof o !== 'object') throw 0;
@@ -608,10 +608,17 @@ function sunset() {
   const earned = Math.floor(afterglowNow());
   S.gallery.push({ at: new Date().toLocaleDateString(), name: Y.name, panes: Y.slots.map(p => [p.f, p.st]), A: earned });
   const ring1 = Y.slots.slice(0, CFG.rings[0]).map(p => p.f);
+  const o = Y.orders, hadOrders = !!(o && (o.tints || o.blends || o.prism || o.radiance));
+  Y.orders = { tints: 0, blends: 0, prism: 0, radiance: 0 }; // a fresh system can't feed old targets: they'd eat all its Lumen
   S.afterglow += earned; S.blooms++;
   Object.assign(Y, { lumen: CFG.startLumen + 250 * S.heir.dawn, life: 0, tints: [0, 0, 0, 0, 0, 0], blends: [0, 0, 0, 0, 0, 0], prism: 0, radiance: 0, slots: GEO.map(() => null) });
   if (S.heir.roots) ring1.forEach((f, i) => Y.slots[i] = { f, st: 0, g: 0, fed: false });
-  sel = null; overlay(''); say(`The sun set softly. +${earned} Afterglow. The bloom hangs in your gallery.`); render(true);
+  sel = null; overlay(''); say(`The sun set softly. +${earned} Afterglow. The bloom hangs in your gallery.${hadOrders ? ' Standing orders were reset to 0.' : ''}`);
+  if (hadOrders && !S.ordersResetSeen) {
+    S.ordersResetSeen = true;
+    overlay(`<div class="card"><h2>Standing orders reset</h2><p>${Y.name} starts again from bare slots, so its <b>standing orders went back to 0</b>. Left in place, they would press pigment from every spare bit of Lumen and the new garden would barely grow.</p><p class="small">Set them again under Light and pigment once a few panes are up. This note only shows the first time.</p><div class="row" style="margin-top:12px"><button class="btn main" id="ovClose">Got it</button></div></div>`);
+  }
+  render(true);
 }
 
 /* ============================== FORMAT ============================== */
@@ -714,7 +721,7 @@ function bloomBar() {
   if (small) { el.innerHTML = `<button class="bloompill" id="bloomOpen">✿ ${Y.name} is ready to bloom</button>`; return; }
   el.innerHTML = `<div class="bloomcard"><div class="bc-top"><b>✿ ${Y.name} has bloomed!</b><button class="btn xs" id="bloomLater" aria-label="Hide for now">Later</button></div>
     <p>Let its sun set to earn <b>${ag} Afterglow</b>. Each one adds ${Math.round(CFG.afterglowEach * 100)}% to every system's output for good, and you can spend it on Heirlooms. It's worth doing: a replanted system regrows faster with gates feeding it.</p>
-    <details><summary>What happens</summary><p>Only ${Y.name} goes back to empty slots, and its Lumen and pigment reset. Your other systems, every gate, your Afterglow and Heirlooms all stay, and a picture of this bloom goes in your Gallery.</p></details>
+    <details><summary>What happens</summary><p>Only ${Y.name} goes back to empty slots, and its Lumen, pigment and standing orders reset. Your other systems, every gate, your Afterglow and Heirlooms all stay, and a picture of this bloom goes in your Gallery.</p></details>
     <div class="row"><button class="btn main" id="sunsetBtn">Let the sun set</button></div></div>`;
 }
 
@@ -906,7 +913,7 @@ document.addEventListener('click', e => {
     case 'bloomLater': bloomHidden.add(Y.id); break;
     case 'bloomOpen': bloomHidden.delete(Y.id); break;
     case 'sunsetBtnP':
-    case 'sunsetBtn': overlay(`<div class="card bloom"><h2>Let this sun set?</h2><p>This system goes back to empty slots and pays <b>${Math.floor(afterglowNow())} Afterglow</b>. Its Lumen and goods reset. Afterglow, Heirlooms and the gallery stay.</p><div class="row" style="margin-top:12px"><button class="btn main" id="sunsetYes">Let it set</button><button class="btn" id="ovClose">Not yet</button></div></div>`); break;
+    case 'sunsetBtn': overlay(`<div class="card bloom"><h2>Let this sun set?</h2><p>This system goes back to empty slots and pays <b>${Math.floor(afterglowNow())} Afterglow</b>. Its Lumen, goods and standing orders reset. Afterglow, Heirlooms and the gallery stay.</p><div class="row" style="margin-top:12px"><button class="btn main" id="sunsetYes">Let it set</button><button class="btn" id="ovClose">Not yet</button></div></div>`); break;
     case 'sunsetYes': sunset(); break;
     case 'ovClose': overlay(''); break;
     case 'skip1': { const ups = advance(3600); say(`Skipped an hour. ${ups} pane${ups === 1 ? '' : 's'} grew a stage.`); break; }
