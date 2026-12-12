@@ -119,6 +119,9 @@ textarea{width:100%;min-height:70px;background:rgb(0 0 0 / .25);border:2px solid
 details summary{cursor:pointer;font-weight:700;color:var(--soft);font-size:13px}
 ul.help{margin:6px 0 0;padding-left:18px;font-size:13.5px;color:var(--soft)}
 ul.help b{color:var(--ink)}
+.nbinfo{text-align:center;min-height:1.2em;margin:4px 0 0}
+.nbs{list-style:none;margin:6px 0 10px;padding:0;font-size:13.5px}.nbs li{display:flex;justify-content:space-between;gap:10px;padding:3px 0;border-top:1px solid var(--line)}.nbs li span:last-child{color:var(--soft);text-align:right}.nbs li.on span:last-child{color:#f7c65a;font-weight:600}
+.relgrid{border-collapse:collapse;font-size:12px;margin:8px 0;width:100%}.relgrid th,.relgrid td{padding:3px 2px;text-align:center;border:1px solid var(--line)}.relgrid th{font-weight:600;color:var(--soft)}.relgrid td.s{color:#9fe3b0}.relgrid td.t{color:#f7c65a}.relgrid td.c{color:#ff9ad5;font-weight:700}.relgrid td.n{color:rgb(255 255 255 / .3)}
 .overlay{position:fixed;inset:0;background:rgb(3 14 18 / .7);display:grid;place-items:center;z-index:9;padding:16px}
 .card{max-width:440px;width:100%;background:var(--bg2);border:2px solid var(--gold);border-radius:16px;padding:20px 22px}
 .card h2{font:800 20px/1.15 var(--display);color:var(--gold);margin:0 0 10px}
@@ -167,6 +170,7 @@ ul.help b{color:var(--ink)}
       <div class="small"><span id="lumRate">0</span> per second · storage <span id="lumCap">0</span></div>
       <div class="capbar" title="Storage used"><i id="capBar"></i></div></div>
     <svg id="tab" viewBox="-320 -320 640 640" role="group" aria-label="The tableau: rings of panes around a sun"></svg>
+    <div class="small nbinfo" id="nbInfo" aria-live="polite"></div>
     <div class="msg" id="msg" aria-live="polite"></div>
     <button class="btn" id="undo" hidden>Undo planting</button>
     <div class="seedbar" id="seedbar" role="group" aria-label="Seed to plant"></div>
@@ -188,7 +192,12 @@ ul.help b{color:var(--ink)}
         <li><b>Wait.</b> Panes grow on their own: Sapling at 5 min, Grove at 1 h, Radiant at 8 h. Color deepens as they grow.</li>
         <li><b>Feed.</b> To pass each stage a pane needs 5 Tints of its color, then 3 Blends that contain it, then 1 Radiance. Feeding presses any missing pigment from Lumen for you. A pulsing dot means it is waiting.</li>
         <li><b>Tend.</b> Click a selected pane again to nudge its growth.</li>
-        <li><b>Arrange.</b> Same-color neighbours add +10%, triads +15%, complements +25%. A full ring with a repeating pattern multiplies everything in it.</li>
+        <li><b>Arrange.</b> A pane's neighbours are the panes on either side of it in its ring, plus the panes it touches in the ring just inside and just outside. Ring 1 panes have 4, ring 2 have 5, ring 3 have 3 or 4. Select a pane or hover an open slot to see them outlined: gold means a color link is working, dashed means it will once both grow. A full ring with a repeating pattern multiplies everything in it.
+          <details><summary>Seed relationships</summary>
+          <p>Color links: a neighbour of the same color adds +10%, a triad color (two steps round the wheel) +15% once both are Saplings, the opposite color +25% once both are Groves. Next-door colors don't link. Links raise a pane's own output, so they pay on Sol (Lumen) and Tide (pressing).</p>
+          <table class="relgrid" id="relGrid"></table>
+          <p>Neighbour effects, whatever the colors: Ember makes its neighbours grow and produce 10% faster per stage, Verdance gives them 10% more output per stage, and an ungated Tide presses their Tints. Sol, Abyss and Aura do nothing for neighbours.</p>
+          </details></li>
         <li><b>Network.</b> Fill every ring of your first system to open a wormhole to a second one. Switch between them above the tableau. A gate links them: it carries Tints both ways and gives both systems +5% output.</li>
         <li><b>Bloom.</b> When every pane is at least a Grove and 24 are Radiant, let the sun set for Afterglow and Heirlooms. Only this system resets.</li>
       </ul></details>
@@ -328,6 +337,26 @@ function save() { S.t = Date.now(); try { localStorage.setItem(CFG.saveKey, JSON
 
 /* ============================== ECONOMY ============================== */
 const famDist = (a, b) => { const d = Math.abs(a - b) % 6; return Math.min(d, 6 - d); };
+// The color link neighbour q gives pane p (null when they sit next to each other on the color wheel: no link).
+function linkOf(p, q) {
+  const d = famDist(p.f, q.f);
+  if (d === 0) return { kind: 'same color', v: CFG.links.analogous + .05 * S.heir.kin, on: true };
+  if (d === 2) return { kind: 'triad', v: CFG.links.triad, on: p.st >= 1 && q.st >= 1, need: 'Saplings' };
+  if (d === 3) return { kind: 'complement', v: CFG.links.complement, on: p.st >= 2 && q.st >= 2, need: 'Groves' };
+  return null;
+}
+const pct = v => Math.round(v * 100) + '%';
+// Everything neighbour q does for pane p, as short phrases. good = 2 active link, 1 link waiting on growth, 0 none.
+function nbEffects(p, q) {
+  const out = [], lk = linkOf(p, q), qh = q.f === SYSTYPES[Y.kind].home ? CFG.homeBonus : 1;
+  let good = 0;
+  if (lk && lk.on) { out.push(`+${pct(lk.v)} ${lk.kind}`); good = 2; }
+  else if (lk) { out.push(`${lk.kind} +${pct(lk.v)} once both are ${lk.need}`); good = 1; }
+  if (q.f === 0) out.push(`+${pct(CFG.emberPerTier * (q.st + 1) * qh)} speed`);
+  if (q.f === 2) out.push(`+${pct(CFG.verdancePerTier * (q.st + 1) * qh)} output`);
+  if (q.f === 3 && !S.gates.some(g => g.a === Y.id || g.b === Y.id)) out.push('presses its Tints');
+  return { out, good };
+}
 const planted = () => Y.slots.filter(Boolean).length;
 const ringFull = r => { const a = ringStart(r); return Y.slots.slice(a, a + CFG.rings[r]).every(Boolean); };
 const ringOpen = r => r === 0 || ringFull(r - 1);
@@ -360,10 +389,8 @@ function derive() {
     let links = 0, verd = 0, ember = 0; const linkList = [];
     for (const t of g.nb) {
       const q = Y.slots[t]; if (!q) continue;
-      const d = famDist(p.f, q.f);
-      if (d === 0) { links += CFG.links.analogous + .05 * S.heir.kin; linkList.push('analogous'); }
-      else if (d === 2 && p.st >= 1 && q.st >= 1) { links += CFG.links.triad; linkList.push('triad'); }
-      else if (d === 3 && p.st >= 2 && q.st >= 2) { links += CFG.links.complement; linkList.push('complement'); }
+      const lk = linkOf(p, q);
+      if (lk && lk.on) { links += lk.v; linkList.push(lk.kind); }
       const qh = q.f === home ? CFG.homeBonus : 1;
       if (q.f === 2) verd += CFG.verdancePerTier * (q.st + 1) * qh;
       if (q.f === 0) ember += CFG.emberPerTier * (q.st + 1) * qh;
@@ -697,7 +724,7 @@ function render(force) {
   const sig = JSON.stringify([cells, sel, open, sym]);
   if (force || sig !== lastSig) {
     lastSig = sig;
-    $('tab').innerHTML = mandala(cells, { id: 'm', live: true, open, sym, sel, pop: popSlot });
+    $('tab').innerHTML = mandala(cells, { id: 'm', live: true, open, sym, sel, pop: popSlot }) + (sel != null && Y.slots[sel] ? nbOverlay(sel, Y.slots[sel]) : '');
     popSlot = -1;
     ghost();
   }
@@ -819,8 +846,13 @@ function inspector() {
     <div class="bar2"><i id="iBar"></i></div>
     ${need ? `<div class="small">${p.fed ? `Fed. It becomes a ${STAGES[p.st + 1]} when the timer ends.` : `To become a ${STAGES[p.st + 1]} it needs <b>${needTxt}</b>.${wait ? ' It is ready and waiting.' : ' You can feed it early.'}${fc < 0 ? ' Not enough Lumen to press it yet.' : ''}`}</div>` : ''}
     <div class="row" style="margin:10px 0">${need && !p.fed ? `<button class="btn main" id="iFeed" ${fc >= 0 ? '' : 'disabled'}>${fc > 0 ? `Feed it (presses ${fmt(fc)} Lumen of pigment)` : 'Feed it'}</button>` : ''}<button class="btn" id="iTend">Tend</button>${p.st === 0 ? `<button class="btn" id="iUproot">Uproot (+${fmt(uprootValue(p))} Lumen)</button>` : ''}<button class="btn" id="iBack">Plant more seeds</button></div>
+    <h3 style="margin:12px 0 0">Neighbours</h3><ul class="nbs" id="iN"></ul>
     <div class="formula" id="iF"></div>`;
   }
+  const where = t => { const r = GEO[t].ring, me = g.ring; return r === me ? 'same ring' : r < me ? 'inner ring' : 'outer ring'; };
+  const nbHtml = g.nb.map(t => { const q = Y.slots[t]; if (!q) return `<li><span>Open · ${where(t)}</span><span>—</span></li>`;
+    const { out, good } = nbEffects(p, q); return `<li class="${good === 2 ? 'on' : ''}"><span>${FAM[q.f].name} ${STAGES[q.st]} · ${where(t)}</span><span>${out.join(', ') || 'no effect'}</span></li>`; }).join('');
+  if ($('iN').innerHTML !== nbHtml) $('iN').innerHTML = nbHtml;
   const dur = CFG.stageTime[Math.min(p.st, 2)];
   $('iS').textContent = sat(p);
   $('iT').textContent = p.st === 3 ? (p.g >= dur ? 'Full' : fmtT((dur - p.g) / d.grow) + ' to full glow') : wait ? (p.fed ? 'Now' : 'Waiting to be fed') : fmtT((dur - p.g) / d.grow);
@@ -866,15 +898,37 @@ function showTab(t) {
 }
 function overlay(html) { $('overlay').innerHTML = html ? `<div class="overlay">${html}</div>` : ''; }
 
+// Outline the neighbours of slot s as pane p would see them: gold = color link now, dashed gold = link once grown,
+// white = another effect (Ember speed, Verdance output, Tide pressing), faint = nothing.
+function nbOverlay(s, p) {
+  let svg = '';
+  for (const t of GEO[s].nb) {
+    const q = Y.slots[t], h = GEO[t], am = mid(h), rm = rMid(h);
+    if (!q) { svg += `<path d="${sector(h, 3)}" fill="none" stroke="rgb(255 255 255 / .35)" stroke-width="1.5" stroke-dasharray="2 4"/>`; continue; }
+    const { out, good } = nbEffects(p, q), lk = linkOf(p, q);
+    const col = good ? '#f7c65a' : out.length ? '#fff' : 'rgb(255 255 255 / .35)';
+    svg += `<path d="${sector(h, 3)}" fill="none" stroke="${col}" stroke-width="${good === 2 ? 3.5 : 2.5}" stroke-dasharray="${good === 1 || !out.length ? '6 5' : 'none'}" stroke-linejoin="round"/>`;
+    const tag = good === 2 ? '+' + pct(lk.v) : good === 1 ? 'later' : '';
+    if (tag) svg += `<text x="${(rm * Math.cos(am)).toFixed(1)}" y="${(rm * Math.sin(am) + 22).toFixed(1)}" text-anchor="middle" font-size="12" font-weight="700" fill="#fff" stroke="#0b1d1f" stroke-width="3" paint-order="stroke">${tag}</text>`;
+  }
+  return `<g pointer-events="none">${svg}</g>`;
+}
+function nbSummary(s, p) {
+  const parts = GEO[s].nb.filter(t => Y.slots[t]).map(t => { const q = Y.slots[t], e = nbEffects(p, q).out; return e.length ? `${FAM[q.f].name} (${e.join(', ')})` : ''; }).filter(Boolean);
+  return parts.length ? parts.join(' · ') : 'nothing yet';
+}
+
 // Hover preview: a ghost of the selected seed on the open slot under the pointer.
 function ghost() {
+  $('nbInfo').textContent = '';
   const old = document.getElementById('ghost'); if (old) old.remove();
   const s = hoverSlot >= 0 ? hoverSlot : tapSlot; if (s < 0 || Y.slots[s] || !ringOpen(GEO[s].ring)) return;
-  const g = GEO[s], F = FAM[S.seed], am = mid(g), rm = rMid(g), ok = Y.lumen >= CFG.paneCost(planted());
+  const g = GEO[s], F = FAM[S.seed], am = mid(g), rm = rMid(g), ok = Y.lumen >= CFG.paneCost(planted()), np = { f: S.seed, st: 0 };
   const el = document.createElementNS('http://www.w3.org/2000/svg', 'g');
   el.id = 'ghost'; el.setAttribute('pointer-events', 'none');
-  el.innerHTML = `<path d="${sector(g, 7)}" fill="${hsl(F.show, 45, CFG.ringLight[g.ring] * .62)}" stroke="${hsl(F.show, 70, 65)}" stroke-width="2" stroke-dasharray="${ok ? 'none' : '4 4'}" opacity="${ok ? .75 : .45}"/>` + glyph(S.seed, rm * Math.cos(am), rm * Math.sin(am), 'rgb(255 255 255 / .8)', g.ring === 2 ? .85 : 1);
+  el.innerHTML = `<path d="${sector(g, 7)}" fill="${hsl(F.show, 45, CFG.ringLight[g.ring] * .62)}" stroke="${hsl(F.show, 70, 65)}" stroke-width="2" stroke-dasharray="${ok ? 'none' : '4 4'}" opacity="${ok ? .75 : .45}"/>` + glyph(S.seed, rm * Math.cos(am), rm * Math.sin(am), 'rgb(255 255 255 / .8)', g.ring === 2 ? .85 : 1) + nbOverlay(s, np);
   $('tab').appendChild(el);
+  $('nbInfo').textContent = `${F.name} here would get: ${nbSummary(s, np)}.`;
 }
 $('tab').addEventListener('pointerdown', e => { pointerKind = e.pointerType || 'mouse'; });
 $('tab').addEventListener('pointerover', e => { const el = e.target.closest('[data-s]'); const s = el ? +el.dataset.s : -1; if (s !== hoverSlot) { hoverSlot = s; ghost(); } });
@@ -956,6 +1010,7 @@ setInterval(() => { const now = performance.now(), dt = Math.min(DV.offH * 3600,
   if (found) { const i = found, y = S.systems[i], T = SYSTYPES[y.kind]; found = 0; overlay(`<div class="card"><h2>A wormhole opens</h2><p>With every slot of ${S.systems[i - 1].name} planted, a passage has opened to <b>${y.name}</b>, ${/^[AEIOU]/.test(T.type) ? 'an' : 'a'} ${T.type}. Its home hue is ${FAM[T.home].name}. ${T.twist}</p><p class="small">Switch between systems with the buttons above the tableau. A gate links any two systems: it carries Tints both ways and gives both +5% output.${i >= 2 ? ' Gate all three together to close a loop: every system in it gets ×1.25.' : ''}</p><div class="row" style="margin-top:12px"><button class="btn main" data-sys="${i}">Visit ${y.name}</button><button class="btn" id="ovClose">Stay here</button></div></div>`); render(true); }
 }, 100);
 setInterval(() => render(), 250);
+$('relGrid').innerHTML = `<tr><th>pane ↓ · neighbour →</th>${FAM.map(F => `<th style="color:${hsl(F.show, 70, 65)}">${F.name}</th>`).join('')}</tr>` + FAM.map((F, a) => `<tr><th style="color:${hsl(F.show, 70, 65)}">${F.name}</th>${FAM.map((_, b) => { const d = famDist(a, b); return d === 0 ? '<td class="s">+10%</td>' : d === 2 ? '<td class="t">+15%</td>' : d === 3 ? '<td class="c">+25%</td>' : '<td class="n">—</td>'; }).join('')}</tr>`).join('');
 setInterval(save, 10000);
 addEventListener('pagehide', save);
 document.addEventListener('visibilitychange', () => { if (document.hidden) save(); });

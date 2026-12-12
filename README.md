@@ -42,6 +42,7 @@ Choices the design doc leaves open, made for this prototype:
 - Ocean World twist: its outer ring turns one slot every game hour, carrying panes with it.
 - Each system has its own Lumen, pigments and panes; Afterglow, Heirlooms and the gallery are shared. Saves from the one-system version load as system 1.
 - Ember and Verdance give +10% per growth stage of the giving pane.
+- Neighbours: the two panes beside a pane in its ring plus every pane it overlaps in the ring just inside and just outside (ring 1: 4, ring 2: 5, ring 3: 3 or 4). Selecting a pane or hovering an open slot outlines them (gold = color link now, dashed = once grown, white = Ember/Verdance/Tide effect) and the inspector lists each one. How to play has a 6×6 relationship table.
 - Bloom = every pane at least Grove and 24 of 36 Radiant (`bloomRadiant`). The Afterglow divisor is 1e5, not the doc's 1e6.
 - When the system on screen can bloom, a compact rainbow banner above the Lumen readout says how much Afterglow it gives, why that helps, and what resets, with Let the sun set and Later (Later shrinks it to a small pill). Bloomed systems show ✿ on their chips.
 - Blooming resets that system's standing orders to 0 (old targets would eat all of a fresh system's Lumen). The first time it happens a short note explains why.
