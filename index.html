@@ -69,7 +69,12 @@ h1{font:800 clamp(18px,2.2vw,24px)/1.05 var(--display);margin:0;color:var(--teal
 #tab .pop{transform-box:fill-box;transform-origin:center;animation:sprout .6s ease-out}
 @keyframes spin{to{transform:rotate(360deg)}}
 #tab .rays{transform-origin:0 0;animation:spin 90s linear infinite}
-.net{display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;width:100%;min-height:24px}
+.net{display:grid;justify-items:center;gap:6px;width:100%;min-height:24px}
+.chips{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+.links{display:flex;gap:6px;justify-content:center;flex-wrap:wrap}
+.lk{display:grid;justify-items:center;gap:2px;font-size:13px;padding:5px 12px;border:2px dashed rgb(255 255 255 / .25);border-radius:12px;text-align:center}
+.lk small{color:var(--soft);font-size:12px}
+.lk.gate{border:2px solid var(--teal);box-shadow:0 0 8px rgb(75 227 200 / .35)}
 .sysbtn{display:flex;align-items:center;gap:8px;padding:6px 14px 6px 6px;border:2px solid var(--line);border-radius:999px;background:var(--panel);text-align:left;min-height:44px}
 .sysbtn svg{width:46px;height:46px;flex:none}
 .sysbtn span{display:grid;line-height:1.2;font-size:14px}.sysbtn small{color:var(--soft);font-size:12px}
@@ -78,6 +83,8 @@ h1{font:800 clamp(18px,2.2vw,24px)/1.05 var(--display);margin:0;color:var(--teal
 .link small{color:var(--soft);font-size:12px}
 .link .line{width:100%;height:0;border-top:3px dashed rgb(255 255 255 / .3);margin-bottom:4px}
 .link.gate .line{border-top:4px solid var(--teal);box-shadow:0 0 10px var(--teal)}
+.seedbar{display:none}
+@media (max-width:760px){.seedbar{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px;width:100%;position:sticky;bottom:0;z-index:5;padding:6px;background:rgb(11 34 41 / .94);border:2px solid var(--line);border-radius:14px}.seedbar button{display:grid;justify-items:center;gap:1px;padding:5px 0;min-height:48px;border:2px solid transparent;border-radius:10px;background:transparent;font-size:11.5px;font-weight:700}.seedbar button.sel{border-color:var(--ink);background:var(--bg2)}.seedbar svg{width:22px;height:22px}.seedbar .cost{grid-column:1/-1;text-align:center;font-size:12px;color:var(--soft)}}
 .msg{min-height:22px;font-weight:600;color:var(--soft);text-align:center}
 .seeds{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
 .seed{display:grid;justify-items:center;gap:2px;padding:8px 4px;border:2px solid var(--line);border-radius:12px;background:transparent;font-size:13px;font-weight:700;min-height:64px}
@@ -107,7 +114,7 @@ ul.help b{color:var(--ink)}
 .bloom{border-color:var(--rose)}
 @media (max-width:1100px){.app{grid-template-columns:minmax(0,1fr) 330px}.board{grid-column:1;grid-row:1}.left{grid-column:2;grid-row:1}.right{grid-column:1/-1}}
 @media (max-width:760px){.app{grid-template-columns:minmax(0,1fr)}.board,.left,.right{grid-column:1;grid-row:auto}.board{order:-1}#tab{max-height:none}}
-@media (max-width:600px){.net{flex-wrap:nowrap;gap:6px}.sysbtn{padding:4px 10px 4px 4px;gap:6px;flex:0 1 auto}.sysbtn svg{width:34px;height:34px}.sysbtn span{font-size:13px}.sysbtn small:nth-of-type(1){display:none}.link{min-width:0;flex:1 1 90px}.link small{display:none}.link .btn{white-space:normal;line-height:1.15}}
+@media (max-width:600px){.chips{flex-wrap:nowrap;gap:5px}.sysbtn{padding:3px 8px 3px 3px;gap:5px;flex:0 1 auto}.sysbtn svg{width:30px;height:30px}.sysbtn span{font-size:12.5px}.sysbtn small{display:none}.links{flex-wrap:nowrap;width:100%}.lk{flex:1 1 0;padding:4px 5px;font-size:12px}.lk small{display:none}.lk .btn{white-space:normal;line-height:1.15;font-size:11.5px;padding:3px 6px}}
 @media (prefers-reduced-motion:reduce){#tab .ready,#tab .pop,#tab .rays{animation:none}}
 </style>
 </head>
@@ -149,6 +156,7 @@ ul.help b{color:var(--ink)}
     <svg id="tab" viewBox="-320 -320 640 640" role="group" aria-label="The tableau: rings of panes around a sun"></svg>
     <div class="msg" id="msg" aria-live="polite"></div>
     <button class="btn" id="undo" hidden>Undo planting</button>
+    <div class="seedbar" id="seedbar" role="group" aria-label="Seed to plant"></div>
   </section>
 
   <aside class="right stack">
@@ -169,7 +177,7 @@ ul.help b{color:var(--ink)}
         <li><b>Tend.</b> Click a selected pane again to nudge its growth.</li>
         <li><b>Arrange.</b> Same-color neighbours add +10%, triads +15%, complements +25%. A full ring with a repeating pattern multiplies everything in it.</li>
         <li><b>Network.</b> Fill every ring of your first system to open a wormhole to a second one. Switch between them above the tableau. A gate links them: it carries Tints both ways and gives both systems +5% output.</li>
-        <li><b>Bloom.</b> When every pane is Radiant, let the sun set for Afterglow and Heirlooms. Only this system resets.</li>
+        <li><b>Bloom.</b> When every pane is at least a Grove and 24 are Radiant, let the sun set for Afterglow and Heirlooms. Only this system resets.</li>
       </ul></details>
     </section>
   </aside>
@@ -182,7 +190,7 @@ ul.help b{color:var(--ink)}
 const CFG = {
   rings: [6, 12, 18],
   ringLight: [70, 60, 50],               // lightness per ring, inner to outer
-  paneCost: n => 10 * 1.15 ** n,         // n = panes already in the tableau
+  paneCost: n => 10 * (1.15 - .02 * S.heir.vault) ** n, // n = panes already in the tableau; Seed vault lowers the growth
   startLumen: 10,
   sunLumen: .5,                          // Lumen per second from the central sun, so a system can never stall
   undoSeconds: 10,                       // real seconds to take back the last seed, with a full refund
@@ -210,7 +218,13 @@ const CFG = {
     { key: 'roots', name: 'Rooted ring', desc: 'A reset system starts with ring one already planted, as it was.', cost: [2] },
     { key: 'quick', name: 'Quick roots', desc: 'Panes grow 25% faster per level.', cost: [1, 2, 4] },
     { key: 'cellar', name: 'Deep cellar', desc: '+50% Lumen storage and +2 h offline time per level.', cost: [1, 2, 4] },
+    { key: 'dawn', name: 'First light', desc: 'A reset system starts with +250 Lumen per level.', cost: [1, 2] },
+    { key: 'kin', name: 'Kindred glass', desc: 'Same-color neighbours give +5% more per level (+10% becomes +15%, then +20%).', cost: [2, 4] },
+    { key: 'vault', name: 'Seed vault', desc: 'Each seed costs less more slowly: price growth 15% per pane drops to 13%, then 11%.', cost: [2, 4] },
+    { key: 'tide', name: 'Tidewright', desc: 'Gates carry 50% more pigment per level.', cost: [1, 2, 4] },
   ],
+  bloomRadiant: 24,                      // a system blooms when every pane is at least Grove and this many are Radiant
+  loopBonus: 1.25,                       // constellation: systems in a closed loop of gates get x1.25
   // the network
   homeBonus: 1.5,                        // panes of a system's home hue family work 50% harder there
   netEach: .05, netMax: 1.5,             // network bonus N = 1 + 0.05 per gate, capped
@@ -226,7 +240,7 @@ const FAM = [
     glyph: 'M-3 0a3 3 0 1 0 6 0a3 3 0 1 0-6 0M0-7.5v2.5M0 5v2.5M-7.5 0h2.5M5 0h2.5M-5.3-5.3l1.8 1.8M3.5 3.5l1.8 1.8M-5.3 5.3l1.8-1.8M3.5-3.5l1.8-1.8' },
   { name: 'Verdance', hue: 120, show: 128, pig: 'Verdance', role: 'Boosts the output of its neighbours.',
     glyph: 'M-6 6C-6-2-1-6 6-6C6 1 2 6-6 6zM-6 6L2-2' },
-  { name: 'Tide',     hue: 180, show: 178, pig: 'Tide',     role: 'Carries pigment: presses Tints for itself and its neighbours, paying the Lumen, until you hold 25 of each. Its strength also sets how much pigment a Gate carries.',
+  { name: 'Tide',     hue: 180, show: 178, pig: 'Tide',     role: 'Carries pigment. Until its system has a gate it presses Tints for itself and its neighbours (paying the Lumen, up to 25 of each). Once gated, it stops pressing and its strength sets how much pigment the gates carry.',
     glyph: 'M-7-1c2.3-3 4.7-3 7 0s4.7 3 7 0M-7 4c2.3-3 4.7-3 7 0s4.7 3 7 0' },
   { name: 'Abyss',    hue: 240, show: 226, pig: 'Abyss',    role: 'Raises Lumen storage and adds 1 h of offline time.',
     glyph: 'M0-7C3-3 5 0 5 2.5A5 5 0 0 1-5 2.5C-5 0-3-3 0-7z' },
@@ -237,7 +251,9 @@ const FAM = [
 const SYSTYPES = {
   garden: { type: 'Garden World', home: 1, twist: 'The tutorial system: no twist. Fill all three rings to find a wormhole.' },
   ocean:  { type: 'Ocean World', home: 3, turns: true, twist: 'Its outer ring turns one slot every hour, so outer neighbours keep changing.' },
+  disk:   { type: 'Accretion Disk', home: 0, invert: true, twist: 'Light falls inward: the dark outer ring produces fastest and the bright inner ring slowest.' },
 };
+const CHAIN = [['garden', 'Chroma Meridian'], ['ocean', 'Lantern Sea'], ['disk', 'Emberfall']]; // systems in the order wormholes reveal them
 const BLENDS = ['Flare', 'Canopy', 'Bloomwater', 'Deepcurrent', 'Twilight', 'Rosefire']; // blend b joins families b and b+1
 const STAGES = ['Seed', 'Sapling', 'Grove', 'Radiant'];
 const TIERS = ['Muted', 'Monochromatic', 'Bichromatic', 'Vibrant'];
@@ -269,10 +285,11 @@ function sector(g, inset) {
 const mid = g => (g.a0 + g.a1) / 2, rMid = g => (g.rIn + g.rOut) / 2;
 
 /* ============================== STATE ============================== */
+const heirZero = () => Object.fromEntries(CFG.heirlooms.map(h => [h.key, 0]));
 const SYS_KEYS = ['lumen', 'life', 'tints', 'blends', 'prism', 'radiance', 'slots'];
 const freshSys = (id, kind, name) => ({ id, kind, name, lumen: CFG.startLumen, life: 0, tints: [0, 0, 0, 0, 0, 0], blends: [0, 0, 0, 0, 0, 0], prism: 0, radiance: 0, slots: GEO.map(() => null), turn: 0, orders: { tints: 0, blends: 0, prism: 0, radiance: 0 } });
 const fresh = () => ({ v: 2, t: Date.now(), systems: [freshSys(0, 'garden', 'Chroma Meridian')], cur: 0, gates: [], wormholes: [],
-  afterglow: 0, heir: { roots: 0, quick: 0, cellar: 0 }, gallery: [], blooms: 0, seed: 1 });
+  afterglow: 0, heir: heirZero(), gallery: [], blooms: 0, seed: 1 });
 // Saves from before systems existed held one system's fields at the top level: fold them into system 0.
 function migrate(o) {
   if (!o || typeof o !== 'object') throw 0;
@@ -284,6 +301,7 @@ function migrate(o) {
   const st = Object.assign(fresh(), o);
   if (!st.systems.every(y => Array.isArray(y.slots) && y.slots.length === GEO.length)) throw 0;
   st.cur = Math.min(st.cur || 0, st.systems.length - 1);
+  st.heir = Object.assign(heirZero(), st.heir);
   st.systems.forEach(y => { y.orders = Object.assign({ tints: 0, blends: 0, prism: 0, radiance: 0 }, y.orders); });
   return st;
 }
@@ -322,7 +340,7 @@ function derive() {
   const A = 1 + CFG.afterglowEach * S.afterglow;
   let rate = CFG.sunLumen * (1 + CFG.afterglowEach * S.afterglow), cap = CFG.capBase, abyss = 0, auraRad = 0, tide = 0;
   const home = SYSTYPES[Y.kind].home, gates = S.gates.filter(g => g.a === Y.id || g.b === Y.id).length;
-  const N = Math.min(CFG.netMax, 1 + CFG.netEach * gates);
+  const C = inLoop(Y.id) ? CFG.loopBonus : 1, N = Math.min(CFG.netMax, 1 + CFG.netEach * gates) * C;
   const D = Y.slots.map((p, s) => {
     if (!p) return null;
     const g = GEO[s], L = CFG.ringLight[g.ring], T = CFG.tierMult[p.st];
@@ -330,17 +348,17 @@ function derive() {
     for (const t of g.nb) {
       const q = Y.slots[t]; if (!q) continue;
       const d = famDist(p.f, q.f);
-      if (d === 0) { links += CFG.links.analogous; linkList.push('analogous'); }
+      if (d === 0) { links += CFG.links.analogous + .05 * S.heir.kin; linkList.push('analogous'); }
       else if (d === 2 && p.st >= 1 && q.st >= 1) { links += CFG.links.triad; linkList.push('triad'); }
       else if (d === 3 && p.st >= 2 && q.st >= 2) { links += CFG.links.complement; linkList.push('complement'); }
       const qh = q.f === home ? CFG.homeBonus : 1;
       if (q.f === 2) verd += CFG.verdancePerTier * (q.st + 1) * qh;
       if (q.f === 0) ember += CFG.emberPerTier * (q.st + 1) * qh;
     }
-    const mRate = .5 + L / 100, mCap = 1.5 - L / 100, R = ringR[g.ring].R, tick = 1 + ember;
+    const mRate = .5 + (SYSTYPES[Y.kind].invert ? 120 - L : L) / 100, mCap = 1.5 - L / 100, R = ringR[g.ring].R, tick = 1 + ember;
     const H = p.f === home ? CFG.homeBonus : 1;
     const core = T * mRate * (1 + links) * R * (1 + verd) * tick * N * H;
-    const d = { T, L, mRate, mCap, links, linkList, verd, ember, tick, R, A, N, H, core, out: 0, grow: tick * (1 + .25 * S.heir.quick) };
+    const d = { T, L, mRate, mCap, links, linkList, verd, ember, tick, R, A, N, C, H, core, out: 0, grow: tick * (1 + .25 * S.heir.quick) };
     if (p.f === 1) { d.out = CFG.solBase * core * A; rate += d.out; }
     if (p.f === 3) { d.out = CFG.tidePress * core; tide += core; }
     cap += CFG.capPane * T * mCap * (p.f === 4 ? CFG.abyssCap * H : 1);
@@ -350,7 +368,7 @@ function derive() {
   });
   cap *= 1 + .5 * S.heir.cellar;
   const offH = Math.min(CFG.offlineMax + 2 * S.heir.cellar, CFG.offlineHours + CFG.offlinePerAbyss * abyss + 2 * S.heir.cellar);
-  return { D, rate, cap, offH, ringR, auraRad, tide, N, gates };
+  return { D, rate, cap, offH, ringR, auraRad, tide, N, C, gates };
 }
 let DV = derive();
 function step(dt) {
@@ -359,6 +377,7 @@ function step(dt) {
   Y.lumen = Math.min(DV.cap, Y.lumen + DV.rate * dt); Y.life += gain;
   let ups = 0;
   fillOrders();
+  const gatedNow = S.gates.some(g => g.a === Y.id || g.b === Y.id);
   if (SYSTYPES[Y.kind].turns) {
     Y.turn = (Y.turn || 0) + dt;
     while (Y.turn >= CFG.oceanTurn) {
@@ -371,7 +390,7 @@ function step(dt) {
   Y.slots.forEach((p, s) => {
     if (!p) return;
     const d = DV.D[s];
-    if (p.f === 3) { // Tide presses Tints for itself and its neighbours
+    if (p.f === 3 && !gatedNow) { // Tide presses Tints for itself and its neighbours until this system has a gate
       const fams = [...new Set([p.f, ...GEO[s].nb.map(t => Y.slots[t] && Y.slots[t].f).filter(f => f != null)])].filter(f => Y.tints[f] < CFG.tideStopAt);
       p.acc = (p.acc || 0) + d.out * dt;
       while (fams.length && p.acc >= 1 && Y.lumen >= CFG.tintCost) {
@@ -390,17 +409,17 @@ function step(dt) {
   return ups;
 }
 // One tick for the whole network: every system grows, then gates carry pigment.
-let CUR = Y, found = false;
+let CUR = Y, found = 0;
 function tickAll(dt) {
   CUR = S.systems[S.cur]; let ups = 0;
   try {
   for (let i = 0; i < S.systems.length; i++) {
     Y = S.systems[i]; ups += step(dt); DVS[i] = DV;
-    if (i === 0 && S.systems.length === 1 && ringFull(2)) discover();
+    if (i === S.systems.length - 1 && S.systems.length < CHAIN.length && Y.slots.every(Boolean)) discover();
   }
   for (const gt of S.gates) {
     const A = S.systems[gt.a], B = S.systems[gt.b];
-    gt.flow = CFG.gateFlow * Math.min(DVS[gt.a].tide, DVS[gt.b].tide);
+    gt.flow = CFG.gateFlow * (1 + .5 * S.heir.tide) * Math.min(DVS[gt.a].tide, DVS[gt.b].tide);
     gt.acc = Math.min(5, (gt.acc || 0) + gt.flow * dt);
     while (gt.acc >= 1) { // move one Tint of the most unequal color toward balance
       let best = -1, gap = 1;
@@ -415,9 +434,27 @@ function tickAll(dt) {
   return ups;
 }
 function discover() {
-  S.systems.push(freshSys(1, 'ocean', 'Lantern Sea'));
-  S.wormholes.push({ a: 0, b: 1 });
-  found = true;
+  const i = S.systems.length;
+  S.systems.push(freshSys(i, ...CHAIN[i]));
+  S.wormholes.push({ a: i - 1, b: i });
+  found = i;
+}
+// Constellation: is this system on a closed loop of gates? (an edge out of it whose far end can still reach it without that edge)
+function inLoop(id) {
+  for (const g of S.gates) {
+    if (g.a !== id && g.b !== id) continue;
+    const far = g.a === id ? g.b : g.a, seen = new Set([far]), todo = [far];
+    while (todo.length) {
+      const v = todo.pop();
+      for (const h of S.gates) {
+        if (h === g || (h.a !== v && h.b !== v)) continue;
+        const u = h.a === v ? h.b : h.a;
+        if (u === id) return true;
+        if (!seen.has(u)) { seen.add(u); todo.push(u); }
+      }
+    }
+  }
+  return false;
 }
 function refresh() { DV = derive(); DVS[Y.id] = DV; }
 function useSys(i) { S.cur = i; Y = CUR = S.systems[i]; sel = null; lastPlant = null; tapSlot = -1; lastSig = ''; lastInsp = ''; refresh(); }
@@ -435,7 +472,7 @@ function advance(sec) { // large jumps: offline time and the debug skip
   for (let i = 0; i < n; i++) ups += tickAll(sec / n);
   return ups;
 }
-const bloomed = () => Y.slots.every(p => p && p.st === 3);
+const bloomed = () => Y.slots.every(p => p && p.st >= 2) && Y.slots.filter(p => p.st === 3).length >= CFG.bloomRadiant;
 const afterglowNow = () => Math.max(1, Math.floor(Math.sqrt(Y.life / CFG.afterglowDiv))) * (1 + .1 * DV.auraRad);
 
 /* ============================== ACTIONS ============================== */
@@ -558,7 +595,7 @@ function sunset() {
   S.gallery.push({ at: new Date().toLocaleDateString(), name: Y.name, panes: Y.slots.map(p => [p.f, p.st]), A: earned });
   const ring1 = Y.slots.slice(0, CFG.rings[0]).map(p => p.f);
   S.afterglow += earned; S.blooms++;
-  Object.assign(Y, { lumen: CFG.startLumen, life: 0, tints: [0, 0, 0, 0, 0, 0], blends: [0, 0, 0, 0, 0, 0], prism: 0, radiance: 0, slots: GEO.map(() => null) });
+  Object.assign(Y, { lumen: CFG.startLumen + 250 * S.heir.dawn, life: 0, tints: [0, 0, 0, 0, 0, 0], blends: [0, 0, 0, 0, 0, 0], prism: 0, radiance: 0, slots: GEO.map(() => null) });
   if (S.heir.roots) ring1.forEach((f, i) => Y.slots[i] = { f, st: 0, g: 0, fed: false });
   sel = null; overlay(''); say(`The sun set softly. +${earned} Afterglow. The bloom hangs in your gallery.`); render(true);
 }
@@ -655,23 +692,32 @@ function render(force) {
 /* ============================== NETWORK ============================== */
 let netSig = '';
 function network() {
-  const el = $('net');
+  const el = $('net'), last = S.systems[S.systems.length - 1], more = S.systems.length < CHAIN.length;
+  const hint = more ? `Fill all ${GEO.length} slots of ${last.name} to open a wormhole to the next system (${last.slots.filter(Boolean).length}/${GEO.length}).` : '';
   if (S.systems.length < 2) {
-    const n = Y.slots.filter(Boolean).length;
-    if (netSig !== 'hint' + n) { netSig = 'hint' + n; el.innerHTML = `<p class="small" style="margin:0">Fill all ${GEO.length} slots to open a wormhole to another system (${n}/${GEO.length}).</p>`; }
+    if (netSig !== hint) { netSig = hint; el.innerHTML = `<p class="small" style="margin:0">${hint}</p>`; }
     return;
   }
-  const w = S.wormholes[0], gate = gateBetween(w.a, w.b), c = gateCost(w), can = Y.prism >= c.prism && Y.lumen >= c.lumen;
-  const sig = JSON.stringify([S.cur, S.systems.map(y => y.slots.map(p => p ? p.f * 4 + p.st : -1)), !!gate, can, c.lumen]);
+  const pairs = [];
+  for (let a = 0; a < S.systems.length; a++) for (let b = a + 1; b < S.systems.length; b++) {
+    const gate = gateBetween(a, b), worm = S.wormholes.some(w => (w.a === a && w.b === b) || (w.a === b && w.b === a)), c = gateCost({ a, b });
+    pairs.push({ a, b, gate, worm, c, can: !gate && Y.prism >= c.prism && Y.lumen >= c.lumen });
+  }
+  const loop = S.systems.some(y => inLoop(y.id));
+  const sig = JSON.stringify([S.cur, hint, loop, S.systems.map(y => y.slots.map(p => p ? p.f * 4 + p.st : -1)), pairs.map(p => [!!p.gate, p.worm, p.can, p.c.lumen])]);
   if (sig !== netSig) {
     netSig = sig;
     const chip = y => `<button class="sysbtn ${y.id === S.cur ? 'on' : ''}" data-sys="${y.id}" aria-pressed="${y.id === S.cur}"><svg viewBox="-320 -320 640 640" aria-hidden="true">${mandala(y.slots.map(p => p ? [p.f, p.st, sat(p)] : null), { id: 'n' + y.id }).replace(/ data-s="\d+"/g, '')}</svg><span><b>${y.name}</b><small>${SYSTYPES[y.kind].type}</small><small id="nr${y.id}"></small></span></button>`;
-    el.innerHTML = chip(S.systems[w.a]) + `<div class="link ${gate ? 'gate' : ''}"><span class="line"></span>${gate
-      ? `<b>Gate</b><small id="nflow"></small>`
-      : `<b>Wormhole</b><small>Found, not yet linked</small><button class="btn xs main" id="buildGate" ${can ? '' : 'disabled'}>Build gate: ${c.prism} Prism + ${fmt(c.lumen)} Lumen</button>`}</div>` + chip(S.systems[w.b]);
+    const short = i => S.systems[i].name.split(' ')[0];
+    const link = p => `<div class="lk ${p.gate ? 'gate' : ''}"><b>${short(p.a)} ⇄ ${short(p.b)}</b>${p.gate
+      ? `<small id="nf${p.a}${p.b}"></small>`
+      : `<small>${p.worm ? 'Wormhole, not linked' : 'No wormhole: gate only'}</small><button class="btn xs main" data-gate="${p.a}-${p.b}" ${p.can ? '' : 'disabled'}>Gate: ${p.c.prism} Prism + ${fmt(p.c.lumen)} Lumen</button>`}</div>`;
+    el.innerHTML = `<div class="chips">${S.systems.map(chip).join('')}</div><div class="links">${pairs.map(link).join('')}</div>`
+      + (loop ? `<p class="small" style="margin:0">Constellation lit: systems in a closed loop of gates get ×${CFG.loopBonus}.</p>` : '')
+      + (hint ? `<p class="small" style="margin:0">${hint}</p>` : '');
   }
   S.systems.forEach(y => { const n = $('nr' + y.id); if (n) n.textContent = `${fmt(DVS[y.id]?.rate || 0)} Lumen/s`; });
-  const f = $('nflow'); if (f && gate) f.textContent = `${(gate.flow * 60 || 0).toFixed(1)} Tints/min · +${Math.round(CFG.netEach * 100)}% to both`;
+  pairs.forEach(p => { const f = $('nf' + p.a + p.b); if (f && p.gate) f.textContent = `Gate · ${(p.gate.flow * 60 || 0).toFixed(1)} Tints/min`; });
 }
 
 /* ============================== PANELS ============================== */
@@ -701,7 +747,15 @@ function panels() {
   $('ordersFor').textContent = `for ${Y.name} only`;
   document.querySelectorAll('[data-order]').forEach(inp => { if (document.activeElement !== inp) inp.value = Y.orders[inp.dataset.order] || 0; });
   inspector();
+  seedBar();
   if (tab === 'bloom') bloomPanel(false);
+}
+let barSig = '';
+function seedBar() {
+  const cost = Math.ceil(CFG.paneCost(planted())), sig = S.seed + '|' + cost + '|' + (Y.lumen >= cost);
+  if (sig === barSig) return; barSig = sig;
+  $('seedbar').innerHTML = FAM.map((F, f) => `<button class="${S.seed === f ? 'sel' : ''}" data-seed="${f}" aria-pressed="${S.seed === f}"><svg viewBox="-10 -10 20 20" aria-hidden="true">${glyph(f, 0, 0, hsl(F.show, 80, 65))}</svg>${F.name}</button>`).join('')
+    + `<div class="cost">Planting ${FAM[S.seed].name} · next seed ${fmt(cost)} Lumen${Y.lumen >= cost ? '' : ' (not enough yet)'}</div>`;
 }
 function seedPicker() {
   const cost = CFG.paneCost(planted());
@@ -736,7 +790,7 @@ function inspector() {
   $('iS').textContent = sat(p);
   $('iT').textContent = p.st === 3 ? (p.g >= dur ? 'Full' : fmtT((dur - p.g) / d.grow) + ' to full glow') : wait ? (p.fed ? 'Now' : 'Waiting to be fed') : fmtT((dur - p.g) / d.grow);
   $('iBar').style.width = Math.min(100, p.g / dur * 100) + '%';
-  const parts = `<b>${d.T}</b> tier × <b>${d.mRate.toFixed(2)}</b> light (L ${d.L}) × <b>${(1 + d.links).toFixed(2)}</b> links${d.linkList.length ? ' (' + d.linkList.join(', ') + ')' : ''} × <b>${d.R.toFixed(1)}</b> ring symmetry${d.verd ? ` × <b>${(1 + d.verd).toFixed(2)}</b> Verdance` : ''}${d.tick > 1 ? ` × <b>${d.tick.toFixed(2)}</b> Ember` : ''}${d.N > 1 ? ` × <b>${d.N.toFixed(2)}</b> network` : ''}${d.H > 1 ? ` × <b>${d.H}</b> home hue` : ''}`;
+  const parts = `<b>${d.T}</b> tier × <b>${d.mRate.toFixed(2)}</b> light (L ${d.L}) × <b>${(1 + d.links).toFixed(2)}</b> links${d.linkList.length ? ' (' + d.linkList.join(', ') + ')' : ''} × <b>${d.R.toFixed(1)}</b> ring symmetry${d.verd ? ` × <b>${(1 + d.verd).toFixed(2)}</b> Verdance` : ''}${d.tick > 1 ? ` × <b>${d.tick.toFixed(2)}</b> Ember` : ''}${d.N > 1 ? ` × <b>${d.N.toFixed(2)}</b> network${d.C > 1 ? ' (with constellation)' : ''}` : ''}${d.H > 1 ? ` × <b>${d.H}</b> home hue` : ''}`;
   $('iF').innerHTML = p.f === 1 ? `Output = <b>1</b> base × ${parts}${S.afterglow ? ` × <b>${d.A.toFixed(2)}</b> Afterglow` : ''} = <b>${fmt(d.out)} Lumen/s</b>`
     : p.f === 3 ? `Presses = <b>${CFG.tidePress}</b> × ${parts} = <b>${d.out.toFixed(2)} Tints/s</b>`
     : p.f === 4 ? `Adds <b>${fmt(CFG.capPane * d.T * d.mCap * CFG.abyssCap)}</b> storage (dark outer rings store more) and <b>+1 h</b> offline time. Offline cap now ${DV.offH} h.`
@@ -750,7 +804,7 @@ function bloomPanel(force) {
   const sig = ['b', rad, S.afterglow, JSON.stringify(S.heir), bloomed()].join('|');
   if (!force && body.dataset.sig === sig) { const a = $('agNow'); if (a) a.textContent = Math.floor(afterglowNow()); return; }
   body.dataset.sig = sig;
-  body.innerHTML = `<p style="margin-top:0">Radiant panes: <b>${rad} / ${GEO.length}</b>. When all are Radiant the system blooms, and you can let its sun set: this one system replants from empty slots and pays Afterglow. Everything else is kept.</p>
+  body.innerHTML = `<p style="margin-top:0">Radiant panes: <b>${rad} / ${CFG.bloomRadiant}</b> needed, with every other pane at least a Grove. Then the system blooms, and you can let its sun set: this one system replants from empty slots and pays Afterglow. Everything else is kept.</p>
   <p class="small">Afterglow held: <b>${S.afterglow}</b>, worth +${Math.round(S.afterglow * CFG.afterglowEach * 100)}% to all output. A bloom now would pay <b id="agNow">${Math.floor(afterglowNow())}</b>.</p>
   ${bloomed() ? '<div class="row"><button class="btn main" id="sunsetBtn">Let the sun set</button></div>' : ''}
   <h3>Heirlooms</h3>${CFG.heirlooms.map(H => { const lv = S.heir[H.key], c = H.cost[lv];
@@ -807,7 +861,8 @@ $('tab').addEventListener('click', e => {
 });
 document.addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
-  if (b.dataset.sys != null) { useSys(+b.dataset.sys); overlay(''); say(`Now tending ${Y.name}.`); }
+  if (b.dataset.gate) { const [ga, gb] = b.dataset.gate.split('-').map(Number); buildGate({ a: ga, b: gb }); }
+  else if (b.dataset.sys != null) { useSys(+b.dataset.sys); overlay(''); say(`Now tending ${Y.name}.`); }
   else if (b.dataset.seed != null) { S.seed = +b.dataset.seed; sel = null; lastInsp = ''; ghost(); }
   else if (b.dataset.press) { const k = b.dataset.press, i = +b.dataset.i, n = +b.dataset.n || 1; if (b.dataset.n === 'max') { let j = 0; while (canPress(k, i) && j++ < 1e5) press[k](i); say(`Pressed ${j}.`); } else for (let j = 0; j < n; j++) press[k](i); }
   else if (b.dataset.tab) return showTab(b.dataset.tab);
@@ -819,7 +874,6 @@ document.addEventListener('click', e => {
     case 'iTend': tend(Y.slots[sel]); break;
     case 'iUproot': { const q = Y.slots[sel]; if (!q || q.st !== 0) break; const v = canUndo() && lastPlant.s === sel ? lastPlant.c : uprootValue(q); Y.lumen += v; Y.slots[sel] = null; if (lastPlant && lastPlant.s === sel) lastPlant = null; say(`${FAM[q.f].name} seed uprooted. ${fmt(v)} Lumen returned.`); sel = null; break; }
     case 'iBack': sel = null; break;
-    case 'buildGate': buildGate(S.wormholes[0]); break;
     case 'undo': if (canUndo()) { const { s: u, c } = lastPlant, f = Y.slots[u].f; Y.slots[u] = null; Y.lumen += c; if (sel === u) sel = null; lastPlant = null; say(`${FAM[f].name} seed taken back. ${fmt(c)} Lumen returned.`); } break;
     case 'sunsetBtn': overlay(`<div class="card bloom"><h2>Let this sun set?</h2><p>This system goes back to empty slots and pays <b>${Math.floor(afterglowNow())} Afterglow</b>. Its Lumen and goods reset. Afterglow, Heirlooms and the gallery stay.</p><div class="row" style="margin-top:12px"><button class="btn main" id="sunsetYes">Let it set</button><button class="btn" id="ovClose">Not yet</button></div></div>`); break;
     case 'sunsetYes': sunset(); break;
@@ -857,11 +911,11 @@ if (saved) {
     overlay(`<div class="card"><h2>While you were gone</h2><p>${fmtT(away)} passed${(Date.now() - S.t) / 1000 > away + 1 ? ` (offline time is capped at ${DV.offH} h)` : ''}.</p><p><b>${fmt(lifeAll() - l0)}</b> Lumen gathered${S.systems.length > 1 ? ' across your systems' : ''}. <b>${ups}</b> pane${ups === 1 ? '' : 's'} grew a stage.</p><p class="small">${tip}</p><div class="row" style="margin-top:12px"><button class="btn main" id="ovClose">Back to the garden</button></div></div>`);
   }
 }
-refresh(); S.systems.forEach((y, i) => { if (!DVS[i]) { Y = y; DVS[i] = derive(); } }); Y = CUR = S.systems[S.cur]; DV = DVS[Y.id]; found = false; showTab('bloom'); render(true);
+refresh(); S.systems.forEach((y, i) => { if (!DVS[i]) { Y = y; DVS[i] = derive(); } }); Y = CUR = S.systems[S.cur]; DV = DVS[Y.id]; found = 0; showTab('bloom'); render(true);
 if (!saved) say('Pick Sol and click a slot in the inner ring to plant your first seed.');
 let last = performance.now();
 setInterval(() => { const now = performance.now(), dt = Math.min(DV.offH * 3600, (now - last) / 1000) * speed; last = now; dt > 5 ? advance(dt) : tickAll(dt);
-  if (found) { found = false; overlay(`<div class="card"><h2>A wormhole opens</h2><p>With every ring of ${S.systems[0].name} planted, a passage has opened to <b>${S.systems[1].name}</b>, an Ocean World. Its home hue is Tide, and its outer ring turns one slot every hour.</p><p class="small">Switch between systems with the buttons above the tableau. Build a gate (1 Prism plus some Lumen) to link them: a gate carries Tints both ways, as fast as the weaker side's Tide panes allow, and gives both systems +5% output.</p><div class="row" style="margin-top:12px"><button class="btn main" data-sys="1">Visit ${S.systems[1].name}</button><button class="btn" id="ovClose">Stay here</button></div></div>`); render(true); }
+  if (found) { const i = found, y = S.systems[i], T = SYSTYPES[y.kind]; found = 0; overlay(`<div class="card"><h2>A wormhole opens</h2><p>With every slot of ${S.systems[i - 1].name} planted, a passage has opened to <b>${y.name}</b>, ${/^[AEIOU]/.test(T.type) ? 'an' : 'a'} ${T.type}. Its home hue is ${FAM[T.home].name}. ${T.twist}</p><p class="small">Switch between systems with the buttons above the tableau. A gate links any two systems: it carries Tints both ways and gives both +5% output.${i >= 2 ? ' Gate all three together to close a loop: every system in it gets ×1.25.' : ''}</p><div class="row" style="margin-top:12px"><button class="btn main" data-sys="${i}">Visit ${y.name}</button><button class="btn" id="ovClose">Stay here</button></div></div>`); render(true); }
 }, 100);
 setInterval(() => render(), 250);
 setInterval(save, 10000);

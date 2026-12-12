@@ -33,16 +33,19 @@ Choices the design doc leaves open, made for this prototype:
 - Every pigment row has a Max button (presses as many as you can afford; Max on Tints spends all your Lumen).
 - Standing orders, per system: keep each Tint, each Blend, Prism and Radiance at a target. They press from Lumen above the next seed's cost, bigger goods first, up to `orderSteps` presses a tick, and run offline too.
 - Planting guards: hovering an open slot previews the selected seed; on touch screens the first tap previews and the second plants (`touchConfirm`); any Seed-stage pane can be uprooted for half its cost (`uprootRefund`).
-- Tide panes press Tints for themselves and their neighbours, stopping at 25 of each color. Their summed strength in a system is its "Tide at A" for gate throughput.
-- Two systems: Chroma Meridian (Garden World, home hue Sol) and Lantern Sea (Ocean World, home hue Tide). Planting all 36 slots of the first opens a wormhole to the second; the doc says "completing the third ring", read here as fully planted.
-- The wormhole only lets you visit. A gate built across it is the link: cost 1 Prism + 10 x the slower system's Lumen/s, paid by the system you're in. It gives both systems N = 1 + 0.05 per gate, and moves one Tint at a time from the system with more of a color to the one with less, at 0.1 x min(Tide strength) Tints/s.
+- Tide panes press Tints for themselves and their neighbours (stopping at 25 of each color) only until their system has a gate. Once gated they stop pressing, and their summed strength is the system's "Tide at A" for gate throughput.
+- Three systems, revealed in order: Chroma Meridian (Garden World, home Sol), Lantern Sea (Ocean World, home Tide), Emberfall (Accretion Disk, home Ember). Fully planting the newest system opens a wormhole to the next; the doc says "completing the third ring", read here as fully planted.
+- Accretion Disk twist: the rate side of lightness is flipped, so the dark outer ring is fastest (x1.2) and the inner ring slowest (x1.0). Storage still follows normal lightness.
+- Gates can join any two systems you hold, wormhole or not (the doc allows this). A closed loop of gates (all three linked) is a constellation: x1.25 on every system in it (`loopBonus`).
+- A wormhole only lets you visit. A gate is the link: cost 1 Prism + 10 x the slower system's Lumen/s, paid by the system you're in. It gives both systems N = 1 + 0.05 per gate, and moves one Tint at a time from the system with more of a color to the one with less, at 0.1 x min(Tide strength) Tints/s.
 - Home hue: panes of the home family work 50% harder (output, Tide presses, Ember/Verdance boosts, Abyss storage).
 - Ocean World twist: its outer ring turns one slot every game hour, carrying panes with it.
 - Each system has its own Lumen, pigments and panes; Afterglow, Heirlooms and the gallery are shared. Saves from the one-system version load as system 1.
 - Ember and Verdance give +10% per growth stage of the giving pane.
-- Bloom = all 36 panes Radiant. The Afterglow divisor is 1e5, not the doc's 1e6.
-- Heirlooms: Rooted ring, Quick roots, Deep cellar.
-- Not built yet: more than two systems, constellations (loops of 3+), the galaxy map, the other system types, Ocean World bloom reward, story, sound.
+- Bloom = every pane at least Grove and 24 of 36 Radiant (`bloomRadiant`). The Afterglow divisor is 1e5, not the doc's 1e6.
+- Heirlooms: Rooted ring (ring one replanted after a reset), Quick roots (+25% growth/level), Deep cellar (+50% storage, +2 h offline/level), First light (+250 starting Lumen/level), Kindred glass (+5% analogous bonus/level), Seed vault (seed price growth 15% to 13% to 11%), Tidewright (+50% gate flow/level).
+- Phones get a seed bar pinned under the mandala (sticky to the bottom of the screen) showing the selected seed and the next seed's cost.
+- Not built yet: a fourth system and named constellations (loops of five bloomed systems), orbits, the galaxy map, the other system types, Ocean World bloom reward, story, sound.
 
 ## Earlier version
 
