@@ -85,6 +85,14 @@ h1{font:800 clamp(18px,2.2vw,24px)/1.05 var(--display);margin:0;color:var(--teal
 .link.gate .line{border-top:4px solid var(--teal);box-shadow:0 0 10px var(--teal)}
 .seedbar{display:none}
 @media (max-width:760px){.seedbar{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px;width:100%;position:sticky;bottom:0;z-index:5;padding:6px;background:rgb(11 34 41 / .94);border:2px solid var(--line);border-radius:14px}.seedbar button{display:grid;justify-items:center;gap:1px;padding:5px 0;min-height:48px;border:2px solid transparent;border-radius:10px;background:transparent;font-size:11.5px;font-weight:700}.seedbar button.home{box-shadow:inset 0 -3px 0 var(--hc);color:var(--hc)}.seedbar button.sel{border-color:var(--ink);background:var(--bg2)}.seedbar svg{width:22px;height:22px}.seedbar .cost{grid-column:1/-1;text-align:center;font-size:12px;color:var(--soft)}}
+#bloomBar{width:100%;max-width:620px;display:grid;justify-items:center}
+@keyframes shimmer{to{background-position:200% 0}}
+.bloomcard{position:relative;border-radius:16px;padding:12px 16px;background:linear-gradient(var(--bg2),var(--bg2)) padding-box,linear-gradient(90deg,#f55,#fd5,#5f8,#5ef,#58f,#f5f,#f55) border-box;background-size:auto,200% 100%;border:3px solid transparent;animation:shimmer 6s linear infinite;box-shadow:0 0 24px -6px #f5f}
+.bloomcard p{margin:6px 0;font-size:14px}.bloomcard details{font-size:13.5px;color:var(--soft)}.bloomcard summary{font-size:13px}
+.bc-top{display:flex;justify-content:space-between;align-items:center;gap:10px}.bc-top b{font:800 16px/1.2 var(--display);background:linear-gradient(90deg,#ffd77f,#f5559a,#4be3c8);-webkit-background-clip:text;background-clip:text;color:transparent}
+.bloompill{border:2px solid #f5559a;background:var(--bg2);border-radius:999px;padding:5px 14px;font-weight:700;color:#ffd0e4;min-height:36px}
+.sysbtn .bl{color:#f5559a}
+@media (prefers-reduced-motion:reduce){.bloomcard{animation:none}}
 .msg{min-height:22px;font-weight:600;color:var(--soft);text-align:center}
 .seeds{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
 .seed{display:grid;justify-items:center;gap:2px;padding:8px 4px;border:2px solid var(--line);border-radius:12px;background:transparent;font-size:13px;font-weight:700;min-height:64px}
@@ -154,6 +162,7 @@ ul.help b{color:var(--ink)}
 
   <section class="board">
     <div class="net" id="net"></div>
+    <div id="bloomBar" aria-live="polite"></div>
     <div class="hud" aria-live="off"><div class="lumen"><b id="lum">0</b><span>Lumen</span></div>
       <div class="small"><span id="lumRate">0</span> per second · storage <span id="lumCap">0</span></div>
       <div class="capbar" title="Storage used"><i id="capBar"></i></div></div>
@@ -476,7 +485,8 @@ function advance(sec) { // large jumps: offline time and the debug skip
   for (let i = 0; i < n; i++) ups += tickAll(sec / n);
   return ups;
 }
-const bloomed = () => Y.slots.every(p => p && p.st >= 2) && Y.slots.filter(p => p.st === 3).length >= CFG.bloomRadiant;
+const bloomedOf = y => y.slots.every(p => p && p.st >= 2) && y.slots.filter(p => p.st === 3).length >= CFG.bloomRadiant;
+const bloomed = () => bloomedOf(Y);
 const afterglowNow = () => Math.max(1, Math.floor(Math.sqrt(Y.life / CFG.afterglowDiv))) * (1 + .1 * DV.auraRad);
 
 /* ============================== ACTIONS ============================== */
@@ -689,8 +699,23 @@ function render(force) {
   $('progBar').style.width = (prog * 100).toFixed(1) + '%';
   $('sysName').textContent = `${Y.name} · ${SYSTYPES[Y.kind].type}`;
   network();
+  bloomBar();
   $('progTxt').textContent = bloomed() ? 'Bloomed' : `${Math.round(prog * 100)}% of full color`;
   panels();
+}
+
+/* ============================== BLOOM ALERT ============================== */
+const bloomHidden = new Set(); let bloomSig = '';
+function bloomBar() {
+  const el = $('bloomBar'), on = bloomed(), small = bloomHidden.has(Y.id), ag = Math.floor(afterglowNow());
+  const sig = [on, small, Y.id, ag].join('|');
+  if (sig === bloomSig) return; bloomSig = sig;
+  if (!on) { el.innerHTML = ''; return; }
+  if (small) { el.innerHTML = `<button class="bloompill" id="bloomOpen">✿ ${Y.name} is ready to bloom</button>`; return; }
+  el.innerHTML = `<div class="bloomcard"><div class="bc-top"><b>✿ ${Y.name} has bloomed!</b><button class="btn xs" id="bloomLater" aria-label="Hide for now">Later</button></div>
+    <p>Let its sun set to earn <b>${ag} Afterglow</b>. Each one adds ${Math.round(CFG.afterglowEach * 100)}% to every system's output for good, and you can spend it on Heirlooms. It's worth doing: a replanted system regrows faster with gates feeding it.</p>
+    <details><summary>What happens</summary><p>Only ${Y.name} goes back to empty slots, and its Lumen and pigment reset. Your other systems, every gate, your Afterglow and Heirlooms all stay, and a picture of this bloom goes in your Gallery.</p></details>
+    <div class="row"><button class="btn main" id="sunsetBtn">Let the sun set</button></div></div>`;
 }
 
 /* ============================== NETWORK ============================== */
@@ -708,10 +733,10 @@ function network() {
     pairs.push({ a, b, gate, worm, c, can: !gate && Y.prism >= c.prism && Y.lumen >= c.lumen });
   }
   const loop = S.systems.some(y => inLoop(y.id));
-  const sig = JSON.stringify([S.cur, hint, loop, S.systems.map(y => y.slots.map(p => p ? p.f * 4 + p.st : -1)), pairs.map(p => [!!p.gate, p.worm, p.can, p.c.lumen])]);
+  const sig = JSON.stringify([S.cur, hint, loop, S.systems.map(bloomedOf), S.systems.map(y => y.slots.map(p => p ? p.f * 4 + p.st : -1)), pairs.map(p => [!!p.gate, p.worm, p.can, p.c.lumen])]);
   if (sig !== netSig) {
     netSig = sig;
-    const chip = y => `<button class="sysbtn ${y.id === S.cur ? 'on' : ''}" data-sys="${y.id}" aria-pressed="${y.id === S.cur}"><svg viewBox="-320 -320 640 640" aria-hidden="true">${mandala(y.slots.map(p => p ? [p.f, p.st, sat(p)] : null), { id: 'n' + y.id }).replace(/ data-s="\d+"/g, '')}</svg><span><b>${y.name}</b><small>${SYSTYPES[y.kind].type}</small><small id="nr${y.id}"></small></span></button>`;
+    const chip = y => `<button class="sysbtn ${y.id === S.cur ? 'on' : ''}" data-sys="${y.id}" aria-pressed="${y.id === S.cur}"><svg viewBox="-320 -320 640 640" aria-hidden="true">${mandala(y.slots.map(p => p ? [p.f, p.st, sat(p)] : null), { id: 'n' + y.id }).replace(/ data-s="\d+"/g, '')}</svg><span><b>${y.name}${bloomedOf(y) ? ' <span class="bl" title="Bloomed">✿</span>' : ''}</b><small>${SYSTYPES[y.kind].type}</small><small id="nr${y.id}"></small></span></button>`;
     const short = i => S.systems[i].name.split(' ')[0];
     const link = p => `<div class="lk ${p.gate ? 'gate' : ''}"><b>${short(p.a)} ⇄ ${short(p.b)}</b>${p.gate
       ? `<small id="nf${p.a}${p.b}"></small>`
@@ -809,7 +834,7 @@ function bloomPanel(force) {
   body.dataset.sig = sig;
   body.innerHTML = `<p style="margin-top:0">Radiant panes: <b>${rad} / ${CFG.bloomRadiant}</b> needed, with every other pane at least a Grove. Then the system blooms, and you can let its sun set: this one system replants from empty slots and pays Afterglow. Everything else is kept.</p>
   <p class="small">Afterglow held: <b>${S.afterglow}</b>, worth +${Math.round(S.afterglow * CFG.afterglowEach * 100)}% to all output. A bloom now would pay <b id="agNow">${Math.floor(afterglowNow())}</b>.</p>
-  ${bloomed() ? '<div class="row"><button class="btn main" id="sunsetBtn">Let the sun set</button></div>' : ''}
+  ${bloomed() ? '<div class="row"><button class="btn main" id="sunsetBtnP">Let the sun set</button></div>' : ''}
   <h3>Heirlooms</h3>${CFG.heirlooms.map(H => { const lv = S.heir[H.key], c = H.cost[lv];
     return `<div class="heir"><span><b>${H.name}</b> ${H.cost.length > 1 ? `· level ${lv}/${H.cost.length}` : lv ? '· owned' : ''}</span><button class="btn xs" data-heir="${H.key}" ${c == null || S.afterglow < c ? 'disabled' : ''}>${c == null ? 'Done' : `${c} Afterglow`}</button><small>${H.desc}</small></div>`; }).join('')}
   <p class="small">Spending Afterglow lowers the output bonus it gives while held.</p>`;
@@ -878,6 +903,9 @@ document.addEventListener('click', e => {
     case 'iUproot': { const q = Y.slots[sel]; if (!q || q.st !== 0) break; const v = canUndo() && lastPlant.s === sel ? lastPlant.c : uprootValue(q); Y.lumen += v; Y.slots[sel] = null; if (lastPlant && lastPlant.s === sel) lastPlant = null; say(`${FAM[q.f].name} seed uprooted. ${fmt(v)} Lumen returned.`); sel = null; break; }
     case 'iBack': sel = null; break;
     case 'undo': if (canUndo()) { const { s: u, c } = lastPlant, f = Y.slots[u].f; Y.slots[u] = null; Y.lumen += c; if (sel === u) sel = null; lastPlant = null; say(`${FAM[f].name} seed taken back. ${fmt(c)} Lumen returned.`); } break;
+    case 'bloomLater': bloomHidden.add(Y.id); break;
+    case 'bloomOpen': bloomHidden.delete(Y.id); break;
+    case 'sunsetBtnP':
     case 'sunsetBtn': overlay(`<div class="card bloom"><h2>Let this sun set?</h2><p>This system goes back to empty slots and pays <b>${Math.floor(afterglowNow())} Afterglow</b>. Its Lumen and goods reset. Afterglow, Heirlooms and the gallery stay.</p><div class="row" style="margin-top:12px"><button class="btn main" id="sunsetYes">Let it set</button><button class="btn" id="ovClose">Not yet</button></div></div>`); break;
     case 'sunsetYes': sunset(); break;
     case 'ovClose': overlay(''); break;

@@ -43,6 +43,7 @@ Choices the design doc leaves open, made for this prototype:
 - Each system has its own Lumen, pigments and panes; Afterglow, Heirlooms and the gallery are shared. Saves from the one-system version load as system 1.
 - Ember and Verdance give +10% per growth stage of the giving pane.
 - Bloom = every pane at least Grove and 24 of 36 Radiant (`bloomRadiant`). The Afterglow divisor is 1e5, not the doc's 1e6.
+- When the system on screen can bloom, a compact rainbow banner above the Lumen readout says how much Afterglow it gives, why that helps, and what resets, with Let the sun set and Later (Later shrinks it to a small pill). Bloomed systems show ✿ on their chips.
 - Heirlooms: Rooted ring (ring one replanted after a reset), Quick roots (+25% growth/level), Deep cellar (+50% storage, +2 h offline/level), First light (+250 starting Lumen/level), Kindred glass (+5% analogous bonus/level), Seed vault (seed price growth 15% to 13% to 11%), Tidewright (+50% gate flow/level).
 - The seed of a system's home hue is highlighted in its own color with a "Home ×1.5" badge (a ★ in the phone seed bar).
 - Phones get a seed bar pinned under the mandala (sticky to the bottom of the screen) showing the selected seed and the next seed's cost.
