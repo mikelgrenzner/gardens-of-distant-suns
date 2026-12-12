@@ -201,7 +201,7 @@ const CFG = {
   satBand: [[4, 19], [20, 49], [50, 79], [80, 100]],
   stageTime: [5 * 60, 60 * 60, 8 * 60 * 60], // seconds to grow out of Seed, Sapling, Grove
   feed: [{ kind: 'tint', n: 5 }, { kind: 'blend', n: 3 }, { kind: 'radiance', n: 1 }],
-  pressAmounts: [1, 5, 25],
+  pressAmounts: [1, 25],                  // the +N buttons on every pigment row (standing orders handle bulk)
   pressOnFeed: true,
   orderSteps: 200,                       // most presses standing orders make per tick                     // feeding presses any missing Tints, Blends, Prism or Radiance from Lumen               // the +N buttons on Tints and Blends
   tintCost: 10, blendCost: 5, prismCost: 5, radianceBlends: 3,
@@ -572,8 +572,8 @@ function tend(p) {
 function canPress(k, i, n = 1) {
   return k === 'tint' ? Y.lumen >= CFG.tintCost * n
     : k === 'blend' ? Y.tints[i] >= CFG.blendCost * n && Y.tints[(i + 1) % 6] >= CFG.blendCost * n
-    : k === 'prism' ? [[0, 3], [1, 4], [2, 5]].some(([a, c]) => Y.tints[a] >= CFG.prismCost && Y.tints[c] >= CFG.prismCost)
-    : Y.blends.reduce((a, c) => a + c, 0) >= CFG.radianceBlends && Y.prism >= 1;
+    : k === 'prism' ? [[0, 3], [1, 4], [2, 5]].reduce((t, [a, c]) => t + Math.floor(Math.min(Y.tints[a], Y.tints[c]) / CFG.prismCost), 0) >= n
+    : Y.blends.reduce((a, c) => a + c, 0) >= CFG.radianceBlends * n && Y.prism >= n;
 }
 const press = {
   tint: f => { if (Y.lumen < CFG.tintCost) return; Y.lumen -= CFG.tintCost; Y.tints[f]++; },
@@ -722,12 +722,11 @@ function network() {
 
 /* ============================== PANELS ============================== */
 function goodsRow(sw, name, n, btns) { return `<div class="good"><span class="sw" style="background:${sw}"></span><span>${name}</span><span class="n">${n}</span><span class="row">${btns}</span></div>`; }
-const maxBtn = (k, i, label) => `<button class="btn xs" data-press="${k}" data-n="max"${i != null ? ` data-i="${i}"` : ''} aria-label="Press as many ${label} as you can">Max</button>`;
 function buildGoods() {
-  $('tints').innerHTML = FAM.map((F, f) => goodsRow(hsl(F.show, 75, 60), F.pig, `<span id="t${f}">0</span>`, CFG.pressAmounts.map(n => `<button class="btn xs" data-press="tint" data-n="${n}" data-i="${f}" aria-label="Press ${n} ${F.pig} Tint${n > 1 ? 's' : ''}">+${n}</button>`).join('') + maxBtn('tint', f, F.pig + ' Tints'))).join('');
-  $('blends').innerHTML = BLENDS.map((b, i) => goodsRow(`linear-gradient(135deg,${hsl(FAM[i].show, 75, 60)},${hsl(FAM[(i + 1) % 6].show, 75, 60)})`, `${b} <span class="small">${FAM[i].pig}+${FAM[(i + 1) % 6].pig}</span>`, `<span id="b${i}">0</span>`, CFG.pressAmounts.map(n => `<button class="btn xs" data-press="blend" data-n="${n}" data-i="${i}" aria-label="Press ${n} ${b}">+${n}</button>`).join('') + maxBtn('blend', i, b))).join('');
-  $('rare').innerHTML = goodsRow('conic-gradient(#f55,#fd5,#5f8,#5ef,#58f,#f5f,#f55)', 'Prism <span class="small">2 opposite Tints</span>', '<span id="pr">0</span>', '<button class="btn xs" data-press="prism">+1</button>' + maxBtn('prism', null, 'Prisms'))
-    + goodsRow('radial-gradient(#fff,#f7c65a)', 'Radiance <span class="small">3 Blends + Prism</span>', '<span id="ra">0</span>', '<button class="btn xs" data-press="radiance">+1</button>' + maxBtn('radiance', null, 'Radiance'));
+  $('tints').innerHTML = FAM.map((F, f) => goodsRow(hsl(F.show, 75, 60), F.pig, `<span id="t${f}">0</span>`, CFG.pressAmounts.map(n => `<button class="btn xs" data-press="tint" data-n="${n}" data-i="${f}" aria-label="Press ${n} ${F.pig} Tint${n > 1 ? 's' : ''}">+${n}</button>`).join(''))).join('');
+  $('blends').innerHTML = BLENDS.map((b, i) => goodsRow(`linear-gradient(135deg,${hsl(FAM[i].show, 75, 60)},${hsl(FAM[(i + 1) % 6].show, 75, 60)})`, `${b} <span class="small">${FAM[i].pig}+${FAM[(i + 1) % 6].pig}</span>`, `<span id="b${i}">0</span>`, CFG.pressAmounts.map(n => `<button class="btn xs" data-press="blend" data-n="${n}" data-i="${i}" aria-label="Press ${n} ${b}">+${n}</button>`).join(''))).join('');
+  $('rare').innerHTML = goodsRow('conic-gradient(#f55,#fd5,#5f8,#5ef,#58f,#f5f,#f55)', 'Prism <span class="small">2 opposite Tints</span>', '<span id="pr">0</span>', CFG.pressAmounts.map(n => `<button class="btn xs" data-press="prism" data-n="${n}" aria-label="Press ${n} Prism">+${n}</button>`).join(''))
+    + goodsRow('radial-gradient(#fff,#f7c65a)', 'Radiance <span class="small">3 Blends + Prism</span>', '<span id="ra">0</span>', CFG.pressAmounts.map(n => `<button class="btn xs" data-press="radiance" data-n="${n}" aria-label="Press ${n} Radiance">+${n}</button>`).join(''));
 }
 function panels() {
   $('lum').textContent = fmt(Y.lumen);
@@ -738,7 +737,7 @@ function panels() {
   BLENDS.forEach((_, i) => { $('b' + i).textContent = Y.blends[i]; });
   $('pr').textContent = Y.prism; $('ra').textContent = Y.radiance;
   document.querySelectorAll('[data-press]').forEach(b => {
-    const k = b.dataset.press, i = +b.dataset.i, n = b.dataset.n === 'max' ? 1 : +(b.dataset.n || 1);
+    const k = b.dataset.press, i = +b.dataset.i, n = +(b.dataset.n || 1);
     b.disabled = !canPress(k, i, n);
   });
   { const u = $('undo'), ok = canUndo(); u.hidden = !ok;
@@ -864,7 +863,7 @@ document.addEventListener('click', e => {
   if (b.dataset.gate) { const [ga, gb] = b.dataset.gate.split('-').map(Number); buildGate({ a: ga, b: gb }); }
   else if (b.dataset.sys != null) { useSys(+b.dataset.sys); overlay(''); say(`Now tending ${Y.name}.`); }
   else if (b.dataset.seed != null) { S.seed = +b.dataset.seed; sel = null; lastInsp = ''; ghost(); }
-  else if (b.dataset.press) { const k = b.dataset.press, i = +b.dataset.i, n = +b.dataset.n || 1; if (b.dataset.n === 'max') { let j = 0; while (canPress(k, i) && j++ < 1e5) press[k](i); say(`Pressed ${j}.`); } else for (let j = 0; j < n; j++) press[k](i); }
+  else if (b.dataset.press) { const k = b.dataset.press, i = +b.dataset.i, n = +b.dataset.n || 1; for (let j = 0; j < n; j++) press[k](i); }
   else if (b.dataset.tab) return showTab(b.dataset.tab);
   else if (b.dataset.speed) { speed = +b.dataset.speed; settingsPanel(); say(speed > 1 ? `Time runs ×${speed}.` : 'Time runs at normal speed.'); }
   else if (b.dataset.heir) { const H = CFG.heirlooms.find(h => h.key === b.dataset.heir), c = H.cost[S.heir[H.key]]; if (c != null && S.afterglow >= c) { S.afterglow -= c; S.heir[H.key]++; say(`${H.name} learned.`); } }
