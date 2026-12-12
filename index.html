@@ -91,7 +91,20 @@ h1{font:800 clamp(18px,2.2vw,24px)/1.05 var(--display);margin:0;color:var(--teal
 .bloomcard p{margin:6px 0;font-size:14px}.bloomcard details{font-size:13.5px;color:var(--soft)}.bloomcard summary{font-size:13px}
 .bc-top{display:flex;justify-content:space-between;align-items:center;gap:10px}.bc-top b{font:800 16px/1.2 var(--display);background:linear-gradient(90deg,#ffd77f,#f5559a,#4be3c8);-webkit-background-clip:text;background-clip:text;color:transparent}
 .bloompill{border:2px solid #f5559a;background:var(--bg2);border-radius:999px;padding:5px 14px;font-weight:700;color:#ffd0e4;min-height:36px}
-.sysbtn .bl{color:#f5559a}
+.sysbtn .bl{color:#f5559a}.sysbtn .rq{color:var(--teal)}
+#reqBar{width:100%;max-width:620px;display:grid;justify-items:center;gap:6px}
+.reqcard .btn{flex:none;white-space:nowrap}.reqcard{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;border:2px solid var(--teal);border-radius:14px;padding:8px 12px;background:var(--bg2);font-size:14px;box-shadow:0 0 12px -4px var(--teal)}
+.boostpill{border:2px solid #f7c65a;border-radius:999px;padding:3px 12px;font-size:13px;font-weight:700;color:#ffe3a3}
+.infs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:6px 0}
+.inf{display:grid;gap:1px;text-align:left;padding:6px 8px;border:2px solid var(--line);border-left:5px solid var(--hc);border-radius:10px;background:transparent;font-size:13px}
+.inf b span{color:var(--soft);font-weight:600}.inf small{color:var(--soft);font-size:12px;line-height:1.25}.inf small.c{color:var(--hc)}
+.inf:not(:disabled):hover{background:var(--bg2)}.inf:disabled{opacity:.55}
+.primer{display:grid;gap:10px}
+.pcard{border:1px solid var(--line);border-top:4px solid var(--hc);border-radius:12px;padding:10px 12px;background:rgb(0 0 0 / .15)}
+.pcard h4{display:flex;align-items:center;gap:8px;margin:0;font:800 16px/1.2 var(--display)}.pcard h4 svg{width:22px;height:22px}
+.pcard .from{color:var(--hc);font-size:11.5px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;margin:4px 0 2px}
+.pcard p{margin:4px 0;font-size:13.5px}.pcard .why{color:var(--soft);font-size:13px}
+.pcard dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 10px;margin:6px 0 0;font-size:13px}.pcard dt{color:var(--soft)}.pcard dd{margin:0}
 @media (prefers-reduced-motion:reduce){.bloomcard{animation:none}}
 .msg{min-height:22px;font-weight:600;color:var(--soft);text-align:center}
 .seeds{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
@@ -166,6 +179,7 @@ ul.help b{color:var(--ink)}
   <section class="board">
     <div class="net" id="net"></div>
     <div id="bloomBar" aria-live="polite"></div>
+    <div id="reqBar" aria-live="polite"></div>
     <div class="hud" aria-live="off"><div class="lumen"><b id="lum">0</b><span>Lumen</span></div>
       <div class="small"><span id="lumRate">0</span> per second · storage <span id="lumCap">0</span></div>
       <div class="capbar" title="Storage used"><i id="capBar"></i></div></div>
@@ -181,6 +195,7 @@ ul.help b{color:var(--ink)}
       <div class="tabs" role="tablist">
         <button class="btn on" data-tab="bloom">Bloom and Heirlooms</button>
         <button class="btn" data-tab="gallery">Gallery</button>
+        <button class="btn" data-tab="primer">Seed primer</button>
         <button class="btn" data-tab="settings">Settings</button>
       </div>
       <div id="tabBody"></div>
@@ -227,6 +242,19 @@ const CFG = {
   pressOnFeed: true,
   orderSteps: 200,                       // most presses standing orders make per tick                     // feeding presses any missing Tints, Blends, Prism or Radiance from Lumen               // the +N buttons on Tints and Blends
   tintCost: 10, blendCost: 5, prismCost: 5, radianceBlends: 3,
+  // Infusions: spend Tints on one pane. Each Tint color buys its own upgrade. for = seed families it helps (null = all).
+  infusions: [
+    { f: 0, key: 'kindle', name: 'Kindle', max: 3, each: .25, desc: lv => `grows ${25 * lv}% faster`, for: null },
+    { f: 1, key: 'gild',   name: 'Gild',   max: 3, each: .20, desc: lv => `+${20 * lv}% output`, for: [1, 3] },
+    { f: 2, key: 'spread', name: 'Spread', max: 3, each: .50, desc: lv => `gives its neighbours ${50 * lv}% more of its boost`, for: [0, 2] },
+    { f: 3, key: 'bridge', name: 'Bridge', max: 1, each: .10, desc: () => 'next-door colors link with it too (+10% each)', for: [1, 3] },
+    { f: 4, key: 'deepen', name: 'Deepen', max: 3, each: 1,   desc: lv => `stores ${lv + 1}× as much Lumen`, for: null },
+    { f: 5, key: 'halo',   name: 'Halo',   max: 3, each: .05, desc: lv => `+${5 * lv}% Afterglow at Bloom`, for: null },
+  ],
+  infuseCost: [10, 30, 90],              // Tints for infusion level 1, 2, 3
+  // Requests: a gated system asks the one on the other side of the gate for Blends.
+  reqEvery: 15 * 60, reqTime: 45 * 60, reqAmount: 5, // seconds between requests, seconds to answer, Blends asked
+  reqLumenSecs: 600, reqBoost: 1.5, reqBoostSecs: 20 * 60, reqAfterglowChance: .15,
   links: { analogous: .10, triad: .15, complement: .25 },
   ringSym: n => Math.min(2, 1 + .1 * n),
   emberPerTier: .10, verdancePerTier: .10,
@@ -311,7 +339,7 @@ const heirZero = () => Object.fromEntries(CFG.heirlooms.map(h => [h.key, 0]));
 const SYS_KEYS = ['lumen', 'life', 'tints', 'blends', 'prism', 'radiance', 'slots'];
 const freshSys = (id, kind, name) => ({ id, kind, name, lumen: CFG.startLumen, life: 0, tints: [0, 0, 0, 0, 0, 0], blends: [0, 0, 0, 0, 0, 0], prism: 0, radiance: 0, slots: GEO.map(() => null), turn: 0, orders: { tints: 0, blends: 0, prism: 0, radiance: 0 } });
 const fresh = () => ({ v: 2, t: Date.now(), systems: [freshSys(0, 'garden', 'Chroma Meridian')], cur: 0, gates: [], wormholes: [],
-  afterglow: 0, heir: heirZero(), gallery: [], blooms: 0, seed: 1, ordersResetSeen: false });
+  afterglow: 0, heir: heirZero(), gallery: [], blooms: 0, seed: 1, ordersResetSeen: false, requests: [] });
 // Saves from before systems existed held one system's fields at the top level: fold them into system 0.
 function migrate(o) {
   if (!o || typeof o !== 'object') throw 0;
@@ -343,17 +371,21 @@ function linkOf(p, q) {
   if (d === 0) return { kind: 'same color', v: CFG.links.analogous + .05 * S.heir.kin, on: true };
   if (d === 2) return { kind: 'triad', v: CFG.links.triad, on: p.st >= 1 && q.st >= 1, need: 'Saplings' };
   if (d === 3) return { kind: 'complement', v: CFG.links.complement, on: p.st >= 2 && q.st >= 2, need: 'Groves' };
+  if (inf(p, 'bridge')) return { kind: 'bridged', v: CFG.links.analogous, on: true };
   return null;
 }
 const pct = v => Math.round(v * 100) + '%';
+const inf = (p, k) => (p.inf && p.inf[k]) || 0;
+const INF = Object.fromEntries(CFG.infusions.map(x => [x.key, x]));
+const spreadOf = q => 1 + INF.spread.each * inf(q, 'spread');
 // Everything neighbour q does for pane p, as short phrases. good = 2 active link, 1 link waiting on growth, 0 none.
 function nbEffects(p, q) {
   const out = [], lk = linkOf(p, q), qh = q.f === SYSTYPES[Y.kind].home ? CFG.homeBonus : 1;
   let good = 0;
   if (lk && lk.on) { out.push(`+${pct(lk.v)} ${lk.kind}`); good = 2; }
   else if (lk) { out.push(`${lk.kind} +${pct(lk.v)} once both are ${lk.need}`); good = 1; }
-  if (q.f === 0) out.push(`+${pct(CFG.emberPerTier * (q.st + 1) * qh)} speed`);
-  if (q.f === 2) out.push(`+${pct(CFG.verdancePerTier * (q.st + 1) * qh)} output`);
+  if (q.f === 0) out.push(`+${pct(CFG.emberPerTier * (q.st + 1) * qh * spreadOf(q))} speed`);
+  if (q.f === 2) out.push(`+${pct(CFG.verdancePerTier * (q.st + 1) * qh * spreadOf(q))} output`);
   if (q.f === 3 && !S.gates.some(g => g.a === Y.id || g.b === Y.id)) out.push('presses its Tints');
   return { out, good };
 }
@@ -380,7 +412,8 @@ const waiting = p => p.st < 3 && p.g >= CFG.stageTime[p.st];
 function derive() {
   const ringR = CFG.rings.map((_, r) => { const n = symmetry(r); return { n, R: n ? CFG.ringSym(n) : 1 }; });
   const A = 1 + CFG.afterglowEach * S.afterglow;
-  let rate = CFG.sunLumen * (1 + CFG.afterglowEach * S.afterglow), cap = CFG.capBase, abyss = 0, auraRad = 0, tide = 0;
+  let rate = CFG.sunLumen * (1 + CFG.afterglowEach * S.afterglow), cap = CFG.capBase, abyss = 0, auraRad = 0, tide = 0, halo = 0;
+  const B = Y.boost > 0 ? CFG.reqBoost : 1;
   const home = SYSTYPES[Y.kind].home, gates = S.gates.filter(g => g.a === Y.id || g.b === Y.id).length;
   const C = inLoop(Y.id) ? CFG.loopBonus : 1, N = Math.min(CFG.netMax, 1 + CFG.netEach * gates) * C;
   const D = Y.slots.map((p, s) => {
@@ -392,23 +425,25 @@ function derive() {
       const lk = linkOf(p, q);
       if (lk && lk.on) { links += lk.v; linkList.push(lk.kind); }
       const qh = q.f === home ? CFG.homeBonus : 1;
-      if (q.f === 2) verd += CFG.verdancePerTier * (q.st + 1) * qh;
-      if (q.f === 0) ember += CFG.emberPerTier * (q.st + 1) * qh;
+      if (q.f === 2) verd += CFG.verdancePerTier * (q.st + 1) * qh * spreadOf(q);
+      if (q.f === 0) ember += CFG.emberPerTier * (q.st + 1) * qh * spreadOf(q);
     }
     const mRate = .5 + (SYSTYPES[Y.kind].invert ? 120 - L : L) / 100, mCap = 1.5 - L / 100, R = ringR[g.ring].R, tick = 1 + ember;
     const H = p.f === home ? CFG.homeBonus : 1;
-    const core = T * mRate * (1 + links) * R * (1 + verd) * tick * N * H;
-    const d = { T, L, mRate, mCap, links, linkList, verd, ember, tick, R, A, N, C, H, core, out: 0, grow: tick * (1 + .25 * S.heir.quick) };
+    const G = 1 + INF.gild.each * inf(p, 'gild');
+    const core = T * mRate * (1 + links) * R * (1 + verd) * tick * N * H * G * B;
+    const d = { T, L, mRate, mCap, links, linkList, verd, ember, tick, R, A, N, C, H, G, B, core, out: 0, grow: tick * (1 + .25 * S.heir.quick) * (1 + INF.kindle.each * inf(p, 'kindle')) };
+    halo += INF.halo.each * inf(p, 'halo');
     if (p.f === 1) { d.out = CFG.solBase * core * A; rate += d.out; }
     if (p.f === 3) { d.out = CFG.tidePress * core; tide += core; }
-    cap += CFG.capPane * T * mCap * (p.f === 4 ? CFG.abyssCap * H : 1);
+    cap += CFG.capPane * T * mCap * (p.f === 4 ? CFG.abyssCap * H : 1) * (1 + INF.deepen.each * inf(p, 'deepen'));
     if (p.f === 4) abyss++;
     if (p.f === 5 && p.st === 3) auraRad++;
     return d;
   });
   cap *= 1 + .5 * S.heir.cellar;
   const offH = Math.min(CFG.offlineMax + 2 * S.heir.cellar, CFG.offlineHours + CFG.offlinePerAbyss * abyss + 2 * S.heir.cellar);
-  return { D, rate, cap, offH, ringR, auraRad, tide, N, C, gates };
+  return { D, rate, cap, offH, ringR, auraRad, tide, N, C, gates, halo, B };
 }
 let DV = derive();
 function step(dt) {
@@ -417,6 +452,7 @@ function step(dt) {
   Y.lumen = Math.min(DV.cap, Y.lumen + DV.rate * dt); Y.life += gain;
   let ups = 0;
   fillOrders();
+  if (Y.boost > 0) Y.boost = Math.max(0, Y.boost - dt);
   const gatedNow = S.gates.some(g => g.a === Y.id || g.b === Y.id);
   if (SYSTYPES[Y.kind].turns) {
     Y.turn = (Y.turn || 0) + dt;
@@ -469,9 +505,42 @@ function tickAll(dt) {
       from.tints[best]--; to.tints[best]++; gt.acc -= 1;
     }
   }
+  requests(dt);
   } catch (err) { console.error('tick failed', err); }
   finally { Y = CUR = S.systems[S.cur]; lumenFloor = 0; budget = Infinity; DV = DVS[Y.id] || derive(); } // the screen always shows the system you picked
   return ups;
+}
+// Requests: every gated system is sometimes asked, by a system across one of its gates, for a few Blends.
+function requests(dt) {
+  S.requests = (S.requests || []).filter(r => (r.left -= dt) > 0);
+  for (const y of S.systems) {
+    const partners = S.gates.filter(g => g.a === y.id || g.b === y.id).map(g => g.a === y.id ? g.b : g.a);
+    if (!partners.length || S.requests.some(r => r.to === y.id)) continue;
+    y.reqWait = (y.reqWait ?? CFG.reqEvery) - dt;
+    if (y.reqWait > 0) continue;
+    y.reqWait = CFG.reqEvery;
+    const rw = Math.random() < CFG.reqAfterglowChance ? 'afterglow' : Math.random() < .5 ? 'lumen' : 'boost';
+    S.requests.push({ to: y.id, from: partners[Math.floor(Math.random() * partners.length)], b: Math.floor(Math.random() * 6), n: CFG.reqAmount, left: CFG.reqTime, reward: rw });
+  }
+}
+const rewardText = (r, y) => r.reward === 'afterglow' ? '+1 Afterglow' : r.reward === 'lumen' ? `${fmt(Math.max(200, CFG.reqLumenSecs * (DVS[y.id]?.rate || 0)))} Lumen` : `×${CFG.reqBoost} output for ${CFG.reqBoostSecs / 60} min`;
+function answer(r) {
+  if (Y.blends[r.b] < r.n) return say(`You need ${r.n} ${BLENDS[r.b]}. You have ${Y.blends[r.b]}.`);
+  Y.blends[r.b] -= r.n;
+  const got = rewardText(r, Y);
+  if (r.reward === 'afterglow') S.afterglow += 1;
+  else if (r.reward === 'lumen') Y.lumen = Math.min(DV.cap, Y.lumen + Math.max(200, CFG.reqLumenSecs * DV.rate));
+  else Y.boost = (Y.boost || 0) + CFG.reqBoostSecs;
+  S.requests = S.requests.filter(x => x !== r);
+  say(`Sent ${r.n} ${BLENDS[r.b]} to ${S.systems[r.from].name}. You got ${got}.`);
+}
+let reqSig = '';
+function reqBar() {
+  const r = (S.requests || []).find(x => x.to === Y.id), el = $('reqBar');
+  const bst = Y.boost > 0 ? `<div class="boostpill">${Y.name} boosted ×${CFG.reqBoost} · ${fmtT(Y.boost)} left</div>` : '';
+  const sig = r ? [r.b, r.from, Y.blends[r.b] >= r.n, Math.ceil(r.left / 60), Y.blends[r.b], !!bst, Math.ceil((Y.boost || 0) / 60)].join('|') : 'none|' + Math.ceil((Y.boost || 0) / 60);
+  if (sig === reqSig) return; reqSig = sig;
+  el.innerHTML = (r ? `<div class="reqcard"><span><b>${S.systems[r.from].name}</b> asks for <b>${r.n} ${BLENDS[r.b]}</b> <span class="small">(${FAM[r.b].pig}+${FAM[(r.b + 1) % 6].pig}, you have ${Y.blends[r.b]}) · pays ${rewardText(r, Y)} · ${fmtT(r.left)} left</span></span><button class="btn xs main" id="reqSend" ${Y.blends[r.b] >= r.n ? '' : 'disabled'}>Send ${r.n}</button></div>` : '') + bst;
 }
 function discover() {
   const i = S.systems.length;
@@ -514,7 +583,7 @@ function advance(sec) { // large jumps: offline time and the debug skip
 }
 const bloomedOf = y => y.slots.every(p => p && p.st >= 2) && y.slots.filter(p => p.st === 3).length >= CFG.bloomRadiant;
 const bloomed = () => bloomedOf(Y);
-const afterglowNow = () => Math.max(1, Math.floor(Math.sqrt(Y.life / CFG.afterglowDiv))) * (1 + .1 * DV.auraRad);
+const afterglowNow = () => Math.max(1, Math.floor(Math.sqrt(Y.life / CFG.afterglowDiv))) * (1 + .1 * DV.auraRad + (DV.halo || 0));
 
 /* ============================== ACTIONS ============================== */
 function plant(s) {
@@ -603,6 +672,14 @@ function feed(p) {
   else if (n.kind === 'blend') { let k = n.n; const a = p.f, b = (p.f + 5) % 6; while (k--) { const x = Y.blends[a] >= Y.blends[b] ? a : b; Y.blends[x]--; } }
   else Y.radiance -= n.n;
   p.fed = true; return true;
+}
+const infCost = (p, x) => inf(p, x.key) < x.max ? CFG.infuseCost[inf(p, x.key)] : null;
+function infuse(p, key) {
+  const x = INF[key], c = infCost(p, x);
+  if (c == null) return;
+  if (Y.tints[x.f] < c) return say(`${x.name} needs ${c} ${FAM[x.f].pig} Tints. You have ${Y.tints[x.f]}.`);
+  Y.tints[x.f] -= c; p.inf = Object.assign({}, p.inf, { [key]: inf(p, key) + 1 });
+  say(`${x.name} ${inf(p, key)} on this ${FAM[p.f].name} pane: ${x.desc(inf(p, key))}.`);
 }
 function tend(p) {
   if (p.st === 3 && p.g >= CFG.stageTime[2]) return;
@@ -734,6 +811,7 @@ function render(force) {
   $('sysName').textContent = `${Y.name} · ${SYSTYPES[Y.kind].type}`;
   network();
   bloomBar();
+  reqBar();
   $('progTxt').textContent = bloomed() ? 'Bloomed' : `${Math.round(prog * 100)}% of full color`;
   panels();
 }
@@ -767,10 +845,10 @@ function network() {
     pairs.push({ a, b, gate, worm, c, can: !gate && Y.prism >= c.prism && Y.lumen >= c.lumen });
   }
   const loop = S.systems.some(y => inLoop(y.id));
-  const sig = JSON.stringify([S.cur, hint, loop, S.systems.map(bloomedOf), S.systems.map(y => y.slots.map(p => p ? p.f * 4 + p.st : -1)), pairs.map(p => [!!p.gate, p.worm, p.can, p.c.lumen])]);
+  const sig = JSON.stringify([S.cur, hint, loop, S.systems.map(bloomedOf), S.systems.map(y => y.slots.map(p => p ? p.f * 4 + p.st : -1)), pairs.map(p => [!!p.gate, p.worm, p.can, p.c.lumen]), (S.requests || []).map(r => r.to)]);
   if (sig !== netSig) {
     netSig = sig;
-    const chip = y => `<button class="sysbtn ${y.id === S.cur ? 'on' : ''}" data-sys="${y.id}" aria-pressed="${y.id === S.cur}"><svg viewBox="-320 -320 640 640" aria-hidden="true">${mandala(y.slots.map(p => p ? [p.f, p.st, sat(p)] : null), { id: 'n' + y.id }).replace(/ data-s="\d+"/g, '')}</svg><span><b>${y.name}${bloomedOf(y) ? ' <span class="bl" title="Bloomed">✿</span>' : ''}</b><small>${SYSTYPES[y.kind].type}</small><small id="nr${y.id}"></small></span></button>`;
+    const chip = y => `<button class="sysbtn ${y.id === S.cur ? 'on' : ''}" data-sys="${y.id}" aria-pressed="${y.id === S.cur}"><svg viewBox="-320 -320 640 640" aria-hidden="true">${mandala(y.slots.map(p => p ? [p.f, p.st, sat(p)] : null), { id: 'n' + y.id }).replace(/ data-s="\d+"/g, '')}</svg><span><b>${y.name}${bloomedOf(y) ? ' <span class="bl" title="Bloomed">✿</span>' : ''}${(S.requests || []).some(r => r.to === y.id) ? ' <span class="rq" title="Has a request">✉</span>' : ''}</b><small>${SYSTYPES[y.kind].type}</small><small id="nr${y.id}"></small></span></button>`;
     const short = i => S.systems[i].name.split(' ')[0];
     const link = p => `<div class="lk ${p.gate ? 'gate' : ''}"><b>${short(p.a)} ⇄ ${short(p.b)}</b>${p.gate
       ? `<small id="nf${p.a}${p.b}"></small>`
@@ -846,6 +924,7 @@ function inspector() {
     <div class="bar2"><i id="iBar"></i></div>
     ${need ? `<div class="small">${p.fed ? `Fed. It becomes a ${STAGES[p.st + 1]} when the timer ends.` : `To become a ${STAGES[p.st + 1]} it needs <b>${needTxt}</b>.${wait ? ' It is ready and waiting.' : ' You can feed it early.'}${fc < 0 ? ' Not enough Lumen to press it yet.' : ''}`}</div>` : ''}
     <div class="row" style="margin:10px 0">${need && !p.fed ? `<button class="btn main" id="iFeed" ${fc >= 0 ? '' : 'disabled'}>${fc > 0 ? `Feed it (presses ${fmt(fc)} Lumen of pigment)` : 'Feed it'}</button>` : ''}<button class="btn" id="iTend">Tend</button>${p.st === 0 ? `<button class="btn" id="iUproot">Uproot (+${fmt(uprootValue(p))} Lumen)</button>` : ''}<button class="btn" id="iBack">Plant more seeds</button></div>
+    <h3 style="margin:12px 0 0">Infuse with Tints</h3><div class="small">Spend Tints on this pane. Each color buys a different upgrade, and it stays until the system blooms.</div><div class="infs" id="iI"></div>
     <h3 style="margin:12px 0 0">Neighbours</h3><ul class="nbs" id="iN"></ul>
     <div class="formula" id="iF"></div>`;
   }
@@ -853,11 +932,14 @@ function inspector() {
   const nbHtml = g.nb.map(t => { const q = Y.slots[t]; if (!q) return `<li><span>Open · ${where(t)}</span><span>—</span></li>`;
     const { out, good } = nbEffects(p, q); return `<li class="${good === 2 ? 'on' : ''}"><span>${FAM[q.f].name} ${STAGES[q.st]} · ${where(t)}</span><span>${out.join(', ') || 'no effect'}</span></li>`; }).join('');
   if ($('iN').innerHTML !== nbHtml) $('iN').innerHTML = nbHtml;
+  const infHtml = CFG.infusions.filter(x => !x.for || x.for.includes(p.f)).map(x => { const lv = inf(p, x.key), c = infCost(p, x);
+    return `<button class="inf" style="--hc:${hsl(FAM[x.f].show, 80, 62)}" data-inf="${x.key}" ${c != null && Y.tints[x.f] >= c ? '' : 'disabled'}><b>${x.name} <span>${lv}/${x.max}</span></b><small>${c == null ? x.desc(lv) : (lv ? 'next: ' : '') + x.desc(lv + 1)}</small><small class="c">${c == null ? 'Full' : `${c} ${FAM[x.f].pig} Tints (have ${Y.tints[x.f]})`}</small></button>`; }).join('');
+  if ($('iI').innerHTML !== infHtml) $('iI').innerHTML = infHtml;
   const dur = CFG.stageTime[Math.min(p.st, 2)];
   $('iS').textContent = sat(p);
   $('iT').textContent = p.st === 3 ? (p.g >= dur ? 'Full' : fmtT((dur - p.g) / d.grow) + ' to full glow') : wait ? (p.fed ? 'Now' : 'Waiting to be fed') : fmtT((dur - p.g) / d.grow);
   $('iBar').style.width = Math.min(100, p.g / dur * 100) + '%';
-  const parts = `<b>${d.T}</b> tier × <b>${d.mRate.toFixed(2)}</b> light (L ${d.L}) × <b>${(1 + d.links).toFixed(2)}</b> links${d.linkList.length ? ' (' + d.linkList.join(', ') + ')' : ''} × <b>${d.R.toFixed(1)}</b> ring symmetry${d.verd ? ` × <b>${(1 + d.verd).toFixed(2)}</b> Verdance` : ''}${d.tick > 1 ? ` × <b>${d.tick.toFixed(2)}</b> Ember` : ''}${d.N > 1 ? ` × <b>${d.N.toFixed(2)}</b> network${d.C > 1 ? ' (with constellation)' : ''}` : ''}${d.H > 1 ? ` × <b>${d.H}</b> home hue` : ''}`;
+  const parts = `<b>${d.T}</b> tier × <b>${d.mRate.toFixed(2)}</b> light (L ${d.L}) × <b>${(1 + d.links).toFixed(2)}</b> links${d.linkList.length ? ' (' + d.linkList.join(', ') + ')' : ''} × <b>${d.R.toFixed(1)}</b> ring symmetry${d.verd ? ` × <b>${(1 + d.verd).toFixed(2)}</b> Verdance` : ''}${d.tick > 1 ? ` × <b>${d.tick.toFixed(2)}</b> Ember` : ''}${d.N > 1 ? ` × <b>${d.N.toFixed(2)}</b> network${d.C > 1 ? ' (with constellation)' : ''}` : ''}${d.H > 1 ? ` × <b>${d.H}</b> home hue` : ''}${d.G > 1 ? ` × <b>${d.G.toFixed(1)}</b> Gild` : ''}${d.B > 1 ? ` × <b>${d.B}</b> request boost` : ''}`;
   $('iF').innerHTML = p.f === 1 ? `Output = <b>1</b> base × ${parts}${S.afterglow ? ` × <b>${d.A.toFixed(2)}</b> Afterglow` : ''} = <b>${fmt(d.out)} Lumen/s</b>`
     : p.f === 3 ? `Presses = <b>${CFG.tidePress}</b> × ${parts} = <b>${d.out.toFixed(2)} Tints/s</b>`
     : p.f === 4 ? `Adds <b>${fmt(CFG.capPane * d.T * d.mCap * CFG.abyssCap)}</b> storage (dark outer rings store more) and <b>+1 h</b> offline time. Offline cap now ${DV.offH} h.`
@@ -883,6 +965,49 @@ function galleryPanel() {
   $('tabBody').innerHTML = S.gallery.length ? `<div class="gal">${S.gallery.map((b, i) => `<figure><svg viewBox="-320 -320 640 640">${mandala(b.panes.map(([f, st]) => [f, st, 95]), { id: 'g' + i }).replace(/ data-s="\d+"/g, '')}</svg>${b.name || 'Chroma Meridian'} · ${b.at}<br>+${b.A} Afterglow</figure>`).join('')}</div>`
     : '<p style="margin:0" class="small">Every system you bloom is hung here before its sun sets, so a reset never erases the art you made.</p>';
 }
+// Seed primer: one card per seed type, built from CFG so the numbers stay true when they are tuned.
+function primerPanel() {
+  $('tabBody').dataset.sig = '';
+  const homeOf = f => CHAIN.filter(c => SYSTYPES[c[0]].home === f).map(c => c[1]).join(', ') || 'none yet';
+  const infFor = f => CFG.infusions.filter(x => !x.for || x.for.includes(f)).map(x => x.name).join(', ');
+  const per = (v, f = x => x) => CFG.tierMult.map(t => f(v * t)).join(' / ');
+  const pctS = k => CFG.tierMult.map((_, i) => '+' + Math.round(k * (i + 1) * 100) + '%').join(' / ');
+  const light = CFG.ringLight.map(L => '×' + (.5 + L / 100).toFixed(1)).join(', ');
+  const store = CFG.ringLight.map(L => '×' + (1.5 - L / 100).toFixed(1)).join(', ');
+  const P = [
+    { f: 1, does: 'Makes Lumen', rule: `Each Sol pane makes Lumen every second: ${per(CFG.solBase)} by stage (Seed / Sapling / Grove / Radiant), before multipliers. It is the only seed that earns.`,
+      nb: 'Gives nothing to its neighbours, but gains from all of them: same-color links, triads, complements, Ember speed and Verdance output.',
+      place: `Inner rings earn more (${light} from ring 1 out; flipped on an Accretion Disk). Clusters of Sol link with each other for +10% apiece.`,
+      why: 'Plant it first. Every other seed is paid for with what Sol makes.' },
+    { f: 0, does: 'Speeds up neighbours', rule: `Each neighbour grows and produces faster: ${pctS(CFG.emberPerTier)} by this pane's stage. Makes nothing itself.`,
+      nb: 'Its speed reaches every neighbour, any color. Sol earns faster and every pane ripens sooner.',
+      place: 'Ring 2 touches five panes, the most of any ring. Surround it with Sol.',
+      why: 'The fastest way to reach Radiant, so the fastest way to Bloom.' },
+    { f: 2, does: 'Boosts output', rule: `Each neighbour produces more: ${pctS(CFG.verdancePerTier)} by this pane's stage. Makes nothing itself.`,
+      nb: 'Output only: it raises Sol Lumen and Tide pressing, not growth speed.',
+      place: 'Between Sols, ideally in ring 2. Verdance and Ember stack on the same Sol.',
+      why: 'Pure multiplier: worth most once your Sols are Groves or better.' },
+    { f: 3, does: 'Presses and carries pigment', rule: `Until its system has a gate it presses Tints for itself and its neighbours' colors (${CFG.tidePress} a second at Seed, ×stage, paying ${CFG.tintCost} Lumen each, up to ${CFG.tideStopAt} of a color). Once gated it stops, and its strength sets how fast gates carry Tints.`,
+      nb: "Presses its neighbours' colors for them. Links raise how fast it works.",
+      place: 'Next to the colors you need to feed. Keep a few once you build gates.',
+      why: 'Saves clicking early, and powers trade between systems later.' },
+    { f: 4, does: 'Stores Lumen', rule: `Raises the system's Lumen storage ${CFG.abyssCap}× more than other panes (${per(CFG.capPane * CFG.abyssCap, fmt)} by stage before ring) and adds ${CFG.offlinePerAbyss} h of offline time each, up to ${CFG.offlineMax} h.`,
+      nb: 'Nothing for its neighbours.',
+      place: `Outer rings store more (${store} from ring 1 out). Inner slots are better spent on Sol.`,
+      why: 'Plant one when the Lumen bar keeps hitting full, or before a long break.' },
+    { f: 5, does: 'Raises Afterglow', rule: 'Each Radiant Aura pane adds +10% to the Afterglow this system pays when its sun sets. Before Radiant it does nothing.',
+      nb: 'Nothing for its neighbours.',
+      place: 'Anywhere it can reach Radiant. Outer slots are fine.',
+      why: 'Plant a few before you plan to Bloom: Afterglow buys Heirlooms.' },
+  ];
+  $('tabBody').innerHTML = `<p class="small" style="margin-top:0">What each seed does, where it works best and what it gives the panes around it. Neighbours are the panes beside it in its ring plus the ones it touches in the rings inside and outside.</p><div class="primer">${P.map(c => { const F = FAM[c.f];
+    return `<article class="pcard" style="--hc:${hsl(F.show, 80, 62)}"><h4><svg viewBox="-10 -10 20 20" aria-hidden="true">${glyph(c.f, 0, 0, hsl(F.show, 80, 65))}</svg>${F.name}</h4><div class="from">${c.does}</div><p>${c.rule}</p>
+    <dl><dt>Neighbours</dt><dd>${c.nb}</dd><dt>Placement</dt><dd>${c.place}</dd><dt>Infusions</dt><dd>${infFor(c.f)}</dd><dt>Home in</dt><dd>${homeOf(c.f)}</dd></dl><p class="why">${c.why}</p></article>`; }).join('')}
+  <article class="pcard" style="--hc:#f7c65a"><h4>Pigments</h4><div class="from">What each good is for</div>
+  <p><b>Tints</b> feed Seeds into Saplings and buy <b>Infusions</b>: select a pane to spend them. Each color buys its own upgrade: ${CFG.infusions.map(x => `${FAM[x.f].pig} ${x.name} (${x.desc(1)})`).join('; ')}. Costs ${CFG.infuseCost.join(' / ')} Tints per level.</p>
+  <p><b>Blends</b> feed Saplings into Groves and answer <b>requests</b>: a system across a gate sometimes asks for ${CFG.reqAmount} of one Blend and pays Lumen, a ×${CFG.reqBoost} boost or Afterglow.</p>
+  <p><b>Prism</b> builds gates and goes into Radiance. <b>Radiance</b> turns Groves Radiant.</p></article></div>`;
+}
 function settingsPanel() {
   $('tabBody').dataset.sig = '';
   $('tabBody').innerHTML = `<h3 style="margin-top:0">Test speed</h3><div class="row">${[1, 10, 60, 600].map(x => `<button class="btn ${speed === x ? 'on' : ''}" data-speed="${x}">×${x}</button>`).join('')}</div>
@@ -894,7 +1019,7 @@ function settingsPanel() {
 }
 function showTab(t) {
   tab = t; document.querySelectorAll('[data-tab]').forEach(b => b.classList.toggle('on', b.dataset.tab === t));
-  t === 'bloom' ? bloomPanel(true) : t === 'gallery' ? galleryPanel() : settingsPanel();
+  t === 'bloom' ? bloomPanel(true) : t === 'gallery' ? galleryPanel() : t === 'primer' ? primerPanel() : settingsPanel();
 }
 function overlay(html) { $('overlay').innerHTML = html ? `<div class="overlay">${html}</div>` : ''; }
 
@@ -955,9 +1080,11 @@ document.addEventListener('click', e => {
   else if (b.dataset.seed != null) { S.seed = +b.dataset.seed; sel = null; lastInsp = ''; ghost(); }
   else if (b.dataset.press) { const k = b.dataset.press, i = +b.dataset.i, n = +b.dataset.n || 1; for (let j = 0; j < n; j++) press[k](i); }
   else if (b.dataset.tab) return showTab(b.dataset.tab);
+  else if (b.dataset.inf) { const q = sel != null && Y.slots[sel]; if (q) infuse(q, b.dataset.inf); refresh(); }
   else if (b.dataset.speed) { speed = +b.dataset.speed; settingsPanel(); say(speed > 1 ? `Time runs ×${speed}.` : 'Time runs at normal speed.'); }
   else if (b.dataset.heir) { const H = CFG.heirlooms.find(h => h.key === b.dataset.heir), c = H.cost[S.heir[H.key]]; if (c != null && S.afterglow >= c) { S.afterglow -= c; S.heir[H.key]++; say(`${H.name} learned.`); } }
   else switch (b.id) {
+    case 'reqSend': { const r = (S.requests || []).find(x => x.to === Y.id); if (r) answer(r); reqSig = ''; break; }
     case 'feedAll': { let n = 0; const l0 = Y.lumen; Y.slots.forEach(p => { if (p && waiting(p) && feed(p)) n++; }); const used = l0 - Y.lumen; say(n ? `Fed ${n} pane${n > 1 ? 's' : ''}${used > 0 ? `, pressing ${fmt(used)} Lumen of pigment` : ''}.` : 'Nothing could be fed: not enough Lumen to press the pigment.'); break; }
     case 'iFeed': if (feed(Y.slots[sel])) say('Fed.'); break;
     case 'iTend': tend(Y.slots[sel]); break;

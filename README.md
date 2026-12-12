@@ -49,6 +49,9 @@ Choices the design doc leaves open, made for this prototype:
 - Heirlooms: Rooted ring (ring one replanted after a reset), Quick roots (+25% growth/level), Deep cellar (+50% storage, +2 h offline/level), First light (+250 starting Lumen/level), Kindred glass (+5% analogous bonus/level), Seed vault (seed price growth 15% to 13% to 11%), Tidewright (+50% gate flow/level).
 - The seed of a system's home hue is highlighted in its own color with a "Home ×1.5" badge (a ★ in the phone seed bar).
 - Phones get a seed bar pinned under the mandala (sticky to the bottom of the screen) showing the selected seed and the next seed's cost.
+- Infusions (pane upgrades): select a pane and spend Tints on it. Each Tint color buys its own upgrade: Ember Kindle (grows 25% faster per level), Sol Gild (+20% output per level, Sol and Tide only), Verdance Spread (+50% of its neighbour boost per level, Ember and Verdance only), Tide Bridge (next-door colors link at +10%, one level, Sol and Tide only), Abyss Deepen (+100% of the pane's storage per level), Aura Halo (+5% Afterglow at Bloom per level). Levels cost 10 / 30 / 90 Tints (`infuseCost`). Infusions stay until the system blooms. No hue shift, because pane color comes only from seed, stage and ring.
+- Requests: every 15 min a system with a gate is asked by a system across one of its gates for 5 of one Blend (`reqAmount`), open for 45 min. Answering pays one of: 600 s of your Lumen (at least 200), ×1.5 output for 20 min, or (15% of the time) +1 Afterglow. Blends must be in stock. Systems with an open request show ✉ on their chip.
+- Seed primer tab: a card per seed (what it does, numbers by stage, what neighbours get, placement, which infusions suit it, home system) plus a Pigments card. Numbers come from `CFG`.
 - Not built yet: a fourth system and named constellations (loops of five bloomed systems), orbits, the galaxy map, the other system types, Ocean World bloom reward, story, sound.
 
 ## Earlier version
