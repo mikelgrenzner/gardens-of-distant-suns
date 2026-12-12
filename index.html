@@ -84,11 +84,15 @@ h1{font:800 clamp(18px,2.2vw,24px)/1.05 var(--display);margin:0;color:var(--teal
 .link .line{width:100%;height:0;border-top:3px dashed rgb(255 255 255 / .3);margin-bottom:4px}
 .link.gate .line{border-top:4px solid var(--teal);box-shadow:0 0 10px var(--teal)}
 .seedbar{display:none}
-@media (max-width:760px){.seedbar{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px;width:100%;position:sticky;bottom:0;z-index:5;padding:6px;background:rgb(11 34 41 / .94);border:2px solid var(--line);border-radius:14px}.seedbar button{display:grid;justify-items:center;gap:1px;padding:5px 0;min-height:48px;border:2px solid transparent;border-radius:10px;background:transparent;font-size:11.5px;font-weight:700}.seedbar button.sel{border-color:var(--ink);background:var(--bg2)}.seedbar svg{width:22px;height:22px}.seedbar .cost{grid-column:1/-1;text-align:center;font-size:12px;color:var(--soft)}}
+@media (max-width:760px){.seedbar{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px;width:100%;position:sticky;bottom:0;z-index:5;padding:6px;background:rgb(11 34 41 / .94);border:2px solid var(--line);border-radius:14px}.seedbar button{display:grid;justify-items:center;gap:1px;padding:5px 0;min-height:48px;border:2px solid transparent;border-radius:10px;background:transparent;font-size:11.5px;font-weight:700}.seedbar button.home{box-shadow:inset 0 -3px 0 var(--hc);color:var(--hc)}.seedbar button.sel{border-color:var(--ink);background:var(--bg2)}.seedbar svg{width:22px;height:22px}.seedbar .cost{grid-column:1/-1;text-align:center;font-size:12px;color:var(--soft)}}
 .msg{min-height:22px;font-weight:600;color:var(--soft);text-align:center}
 .seeds{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
 .seed{display:grid;justify-items:center;gap:2px;padding:8px 4px;border:2px solid var(--line);border-radius:12px;background:transparent;font-size:13px;font-weight:700;min-height:64px}
 .seed svg{width:26px;height:26px}
+.seed{position:relative}
+.seeds{row-gap:14px;padding-top:8px}
+.seed.home{border-color:var(--hc);box-shadow:0 0 12px -2px var(--hc),inset 0 0 14px -6px var(--hc)}
+.seed .badge{position:absolute;top:-9px;left:50%;transform:translateX(-50%);background:var(--hc);color:#10171a;font-size:10.5px;font-weight:800;padding:1px 7px;border-radius:999px;white-space:nowrap}
 .seed.sel{border-color:var(--ink);background:var(--bg2)}
 .seed small{font-weight:600;color:var(--soft);font-size:12px}
 .kv{display:grid;grid-template-columns:auto minmax(0,1fr);gap:3px 12px;font-size:14px;margin:8px 0}
@@ -751,15 +755,15 @@ function panels() {
 }
 let barSig = '';
 function seedBar() {
-  const cost = Math.ceil(CFG.paneCost(planted())), sig = S.seed + '|' + cost + '|' + (Y.lumen >= cost);
+  const cost = Math.ceil(CFG.paneCost(planted())), sig = S.seed + '|' + cost + '|' + (Y.lumen >= cost) + '|' + Y.kind;
   if (sig === barSig) return; barSig = sig;
-  $('seedbar').innerHTML = FAM.map((F, f) => `<button class="${S.seed === f ? 'sel' : ''}" data-seed="${f}" aria-pressed="${S.seed === f}"><svg viewBox="-10 -10 20 20" aria-hidden="true">${glyph(f, 0, 0, hsl(F.show, 80, 65))}</svg>${F.name}</button>`).join('')
+  $('seedbar').innerHTML = FAM.map((F, f) => `<button class="${S.seed === f ? 'sel' : ''} ${f === SYSTYPES[Y.kind].home ? 'home' : ''}" style="--hc:${hsl(F.show, 85, 62)}" data-seed="${f}" aria-pressed="${S.seed === f}"${f === SYSTYPES[Y.kind].home ? ' aria-description="Home hue in this system"' : ''}><svg viewBox="-10 -10 20 20" aria-hidden="true">${glyph(f, 0, 0, hsl(F.show, 80, 65))}</svg>${F.name}${f === SYSTYPES[Y.kind].home ? ' ★' : ''}</button>`).join('')
     + `<div class="cost">Planting ${FAM[S.seed].name} · next seed ${fmt(cost)} Lumen${Y.lumen >= cost ? '' : ' (not enough yet)'}</div>`;
 }
 function seedPicker() {
   const cost = CFG.paneCost(planted());
   return `<h2>Plant a seed</h2><div class="small" style="margin-bottom:8px">Next seed costs <b>${fmt(cost)}</b> Lumen. Pick a type, then click open slots.</div>
-  <div class="seeds">${FAM.map((F, f) => `<button class="seed ${S.seed === f ? 'sel' : ''}" data-seed="${f}" aria-pressed="${S.seed === f}"><svg viewBox="-10 -10 20 20">${glyph(f, 0, 0, hsl(F.show, 80, 65))}</svg>${F.name}<small>${F.pig === 'Sol' ? 'makes Lumen' : ['speeds', '', 'boosts', 'presses', 'stores', 'Afterglow'][f]}</small></button>`).join('')}</div>
+  <div class="seeds">${FAM.map((F, f) => `<button class="seed ${S.seed === f ? 'sel' : ''} ${f === SYSTYPES[Y.kind].home ? 'home' : ''}" style="--hc:${hsl(F.show, 85, 62)}" data-seed="${f}" aria-pressed="${S.seed === f}"${f === SYSTYPES[Y.kind].home ? ` title="Home hue here: works ${Math.round((CFG.homeBonus - 1) * 100)}% harder"` : ''}>${f === SYSTYPES[Y.kind].home ? `<span class="badge">Home ×${CFG.homeBonus}</span>` : ''}<svg viewBox="-10 -10 20 20">${glyph(f, 0, 0, hsl(F.show, 80, 65))}</svg>${F.name}<small>${F.pig === 'Sol' ? 'makes Lumen' : ['speeds', '', 'boosts', 'presses', 'stores', 'Afterglow'][f]}</small></button>`).join('')}</div>
   <p class="small" style="margin:10px 0 0">${FAM[S.seed].role}</p>
   <p class="small" style="margin:6px 0 0">Home hue in ${Y.name}: <b>${FAM[SYSTYPES[Y.kind].home].name}</b>, which works ${Math.round((CFG.homeBonus - 1) * 100)}% harder here. ${SYSTYPES[Y.kind].twist}</p>`;
 }
